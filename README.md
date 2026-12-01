@@ -1,1 +1,117 @@
 # voting-app
+
+A personal app for tracking episodes of RTP's *Joker* TV show and voting on its
+contestants. Contests (show episodes) can be created manually or are picked up
+automatically from the RTP schedule, and registered users vote once per contest
+for the contestant they think will win.
+
+## Stack
+
+| Piece | Tech |
+|---|---|
+| Backend | Spring Boot 3.5 (Java 21), JPA/Hibernate, PostgreSQL, JWT auth |
+| Frontend | React 19, Vite 7, React Router 7, Bootstrap 5, Axios |
+| Database | PostgreSQL 16 (via Docker Compose, with pgAdmin) |
+
+## Project layout
+
+```
+voting-backend/   Spring Boot REST API (port 8000)
+voting-frontend/  React SPA (port 5173)
+docs/             DB diagram + run notes
+```
+
+## Prerequisites
+
+- Java 21+ JDK — on Fedora 45 only JDK 25 is packaged, and it compiles the
+  Java 21 target fine: `sudo dnf install java-25-openjdk-devel`
+  (the plain `java-25-openjdk` package is a JRE and is *not* enough)
+- Node.js 18+ (developed with Node 24)
+- Docker + Docker Compose (for PostgreSQL and pgAdmin)
+
+## Running it
+
+### 1. Database
+
+```bash
+cd voting-backend
+cp .env.example .env        # then edit the values (see below)
+docker compose up -d        # starts postgres + pgadmin
+```
+
+`.env` values:
+
+| Variable | Purpose |
+|---|---|
+| `POSTGRES_DB` / `POSTGRES_USER` / `POSTGRES_PASSWORD` | PostgreSQL credentials (shared by the container and the app) |
+| `PGADMIN_DEFAULT_EMAIL` / `PGADMIN_DEFAULT_PASSWORD` | pgAdmin login (http://localhost:8080) |
+| `JWT_SECRET` | signing key for auth tokens — generate with `openssl rand -base64 48` |
+| `JWT_EXPIRATION_SECONDS` | token lifetime (defaults to 3600) |
+
+The `.env` file is gitignored; never commit real secrets. The JWT secret that
+was previously hardcoded in `application.properties` should be considered
+compromised — always generate a fresh one.
+
+### 2. Backend
+
+```bash
+cd voting-backend
+./mvnw spring-boot:run
+```
+
+The API listens on http://localhost:8000. On first start Hibernate creates the
+schema automatically (`spring.jpa.hibernate.ddl-auto=update`; override with the
+`DDL_AUTO` env var, e.g. `validate` for production-like setups).
+
+### 3. Frontend
+
+```bash
+cd voting-frontend
+npm install
+npm run dev
+```
+
+Open http://localhost:5173, register an account, and start voting.
+
+## Tests
+
+```bash
+# Backend (unit tests, no database required)
+cd voting-backend && ./mvnw test
+
+# Frontend
+cd voting-frontend && npm test
+```
+
+### CI
+
+GitHub Actions (`.github/workflows/ci.yml`) runs the backend test suite and the
+frontend lint + test + build on every pull request and push to `dev`/`main`.
+To make the checks block merging, enable branch protection in
+**Repo settings → Branches → Add branch ruleset** for `dev`:
+
+- Branch target: `dev`
+- Require status checks to pass: **Backend tests** and **Frontend tests**
+
+## How voting works
+
+- Each user may cast **one vote per contest** (enforced both in the service
+  layer and by a DB unique constraint on `(username, contestId)`).
+- Votes are bound to a specific `(contest, contestant)` pair — the
+  `ContestContestant` join entity — and the running tally is kept on its
+  `voteCount` column.
+- The vote UI lives in the contest detail page; after voting you can see your
+  choice and the current counts for both contestants.
+- A daily scheduled job (`ContestScraperService`) checks RTP's EPG at 06:00 and
+  creates a contest automatically when a *Joker* episode airs that day.
+
+## API overview
+
+| Endpoint | Auth | Description |
+|---|---|---|
+| `POST /auth/register`, `POST /auth/login` | public | create account / get JWT |
+| `GET /contests`, `GET /contests/{id}` | public | list / detail (includes vote counts) |
+| `POST /contests/create`, `PUT /contests/edit/{id}`, `DELETE /contests/delete/{id}` | user | contest CRUD |
+| analogous `/contestants/...` and `/contest-contestants/...` routes | user | contestant CRUD |
+| `POST /vote` | user | cast a vote (`{ contestId, contestantId }`; username comes from the token) |
+| `GET /vote/my?contestId=…` | user | your vote in a contest (204 if none) |

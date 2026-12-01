@@ -1,4 +1,24 @@
-mvn spring-boot:run
-nodist use latest; npm run dev
-docker-compose down --volumes
-docker exec -it my_postgres psql -U apostas -d joker
+Quick reference (Linux). Full instructions: see the README at the repo root.
+
+1. Database
+   cd voting-backend
+   cp .env.example .env       # edit values; generate JWT_SECRET with: openssl rand -base64 48
+   docker compose up -d
+
+2. Backend
+   cd voting-backend
+   ./mvnw spring-boot:run     # http://localhost:8000
+
+3. Frontend
+   cd voting-frontend
+   npm install
+   npm run dev                # http://localhost:5173
+
+Tests:
+   cd voting-backend  && ./mvnw test
+   cd voting-frontend && npm test
+
+Useful database commands:
+   docker compose down                  # stop postgres + pgadmin
+   docker compose down --volumes       # stop and wipe data
+   docker exec -it my_postgres psql -U apostas -d joker

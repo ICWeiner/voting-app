@@ -7,14 +7,6 @@ Table Users {
   role enum [not null]
 }
 
-Table Bet {
-  betId integer [primary key]
-  amount integer [not null]
-  betDateTime DATETIME 
-  userId integer [not null]
-  contestId integer [not null]
-}
-
 Table Contestant {
   contestantId integer [primary key]
   contestantName varchar
@@ -24,23 +16,12 @@ Table Contestant {
   notes varchar
 }
 
-Table Presenter {
-  presenterId integer [primary key]
-  presenterName varchar
-}
-
-Table ContestPresenter {
-  contestantId integer [primary key]
-  presenterId integer [primary key]
-  notes varchar
-}
-
 Table Contest {
   contestId integer [primary key]
   title varchar
   description varchar
-  startDateTime DATETIME 
-  endDateTime DATETIME 
+  startDateTime DATETIME
+  endDateTime DATETIME
   prize integer
 }
 
@@ -48,9 +29,18 @@ Table ContestContestant {
   contestId integer [primary key]
   contestantId integer [primary key]
   isSuperJoker bool [not null]
+  voteCount integer [not null, default: 0]
 }
 
-Ref: Users.userId < Bet.userId
+Table Vote {
+  voteId integer [primary key]
+  username varchar [not null]
+  contestId integer [not null]
+  contestantId integer [not null]
+  date datetime [not null]
+}
+
+Ref: Users.username <> Vote.username
 Ref: Contest.contestId <> Contestant.contestantId
-Ref: Bet.contestId < Contest.contestId
-Ref: Presenter.presenterId <> Contest.contestId
+Ref: Vote.contestId < Contest.contestId
+Ref: Vote.contestantId < Contestant.contestantId
