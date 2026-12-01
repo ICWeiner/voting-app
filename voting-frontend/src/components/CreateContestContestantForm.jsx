@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import Layout from "../pages/Layout";
 import { useNavigate } from "react-router-dom";
+import { request } from "../helpers/axios_helper";
 
 
 const CreateContestContestantForm = () => {
@@ -59,39 +60,21 @@ const CreateContestContestantForm = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      const contestRes = await fetch("http://localhost:8000/contests/create", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...contest, prize: contest.prize !== "" ? Number(contest.prize) : null }),
-      });
-      const contestData = await contestRes.json();
-      const contestId = contestData.id;
+      const contestRes = await request("post", "/contests/create",
+        { ...contest, prize: contest.prize !== "" ? Number(contest.prize) : null });
+      const contestId = contestRes.data.id;
 
-      const contestant1Res = await fetch("http://localhost:8000/contestants/create", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...contestant1, age: contestant1.age !== "" ? Number(contestant1.age) : null, studies: contestant1.studies || null }),
-      });
-      const contestant1Data = await contestant1Res.json();
+      const contestant1Res = await request("post", "/contestants/create",
+        { ...contestant1, age: contestant1.age !== "" ? Number(contestant1.age) : null, studies: contestant1.studies || null });
 
-      await fetch("http://localhost:8000/contest-contestants/create", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contestId, contestantId: contestant1Data.id, isSuperJoker: false }),
-      });
+      await request("post", "/contest-contestants/create",
+        { contestId, contestantId: contestant1Res.data.id, isSuperJoker: false });
 
-      const contestant2Res = await fetch("http://localhost:8000/contestants/create", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...contestant2, age: contestant2.age !== "" ? Number(contestant2.age) : null, studies: contestant2.studies || null }),
-      });
-      const contestant2Data = await contestant2Res.json();
+      const contestant2Res = await request("post", "/contestants/create",
+        { ...contestant2, age: contestant2.age !== "" ? Number(contestant2.age) : null, studies: contestant2.studies || null });
 
-      await fetch("http://localhost:8000/contest-contestants/create", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contestId, contestantId: contestant2Data.id, isSuperJoker: true }),
-      });
+      await request("post", "/contest-contestants/create",
+        { contestId, contestantId: contestant2Res.data.id, isSuperJoker: true });
 
       console.log("Contest and contestants created successfully!"); //TODO improve error and success messages
       setContest({ title: "", description: "", startDateTime: "", endDateTime: "", prize: "" });

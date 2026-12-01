@@ -1,7 +1,5 @@
 // src/App.jsx
-import { useState } from "react";
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import VotePage from './pages/VotePage';
 import LoginRegisterPage from "./pages/LoginRegisterPage";
 import HomePage from "./pages/HomePage";
 import CreateContestContestantForm from "./components/CreateContestContestantForm";

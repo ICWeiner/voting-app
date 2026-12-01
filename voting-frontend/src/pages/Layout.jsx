@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import "../css/Home.css";
-import jokerLogo from "../../../docs/joker_logo.png";
+import jokerLogo from "../assets/joker_logo.png";
 
 export default function Layout({ children }) {
   const [showSidebar, setShowSidebar] = useState(false);

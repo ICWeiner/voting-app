@@ -1,18 +1,15 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Layout from "./Layout";
+import { request } from "../helpers/axios_helper";
 
 export default function HomePage() {
   const [contests, setContests] = useState([]);
   const navigate = useNavigate();
 
   useEffect(() => {
-    fetch("http://localhost:8000/contests")
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-        return res.json();
-      })
-      .then(setContests)
+    request("get", "/contests")
+      .then((res) => setContests(res.data))
       .catch((err) => console.error("Failed to fetch contests:", err));
   }, []);
 
@@ -23,14 +20,11 @@ export default function HomePage() {
   const handleDelete = async (id) => {
     if (!window.confirm("Tem certeza que quer eliminar este concurso e respetivos concorrentes?")) return; //TODO improve error and success messages
     try {
-      const res = await fetch(`http://localhost:8000/contests/delete/${id}`, {
-        method: "DELETE",
-      });
-      if (!res.ok) throw new Error("Erro ao eliminar concurso");
+      await request("delete", `/contests/delete/${id}`);
       setContests(contests.filter((c) => c.id !== id));
     } catch (err) {
       console.error(err);
-      alert("Falha ao eliminar concurso: " + err.message); //TODO improve error and success messages
+      alert("Falha ao eliminar concurso: " + (err.response?.data?.message || err.message)); //TODO improve error and success messages
     }
   };
 
@@ -106,19 +100,8 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* Betting Options & Stats */}
+      {/* Stats */}
       <div className="col-12 col-lg-4">
-        <div className="card bg-custom text-white text-center shadow-sm m-5">
-          <div className="card-body">
-            <h5 className="mb-3">Aposta hoje...</h5>
-            <div className="d-flex flex-wrap justify-content-center gap-2">
-              {[0, 200, 500, 1000, 3000, 10000, 50000].map((val) => (
-                <button key={val} className="btn btn-outline-warning">{val.toLocaleString()}€</button>
-              ))}
-            </div>
-          </div>
-        </div>
-
         <div className="card bg-custom text-white text-center shadow-sm m-5">
           <div className="card-body">
             <h5>Estatísticas</h5>
