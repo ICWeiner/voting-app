@@ -1,17 +1,13 @@
 package com.joker.apostas.config;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
-import org.springframework.security.config.annotation.web.configurers.CsrfConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
 
 import com.joker.apostas.security.CustomUserAuthenticationProvider;
 import com.joker.apostas.service.JwtService;
@@ -21,17 +17,20 @@ import com.joker.apostas.service.UserService;
 @EnableWebSecurity
 public class SecurityConfig {
 
-    @Autowired
-    private UserAuthenticationEntryPoint userAuthenticationEntryPoint;
+    private final UserAuthenticationEntryPoint userAuthenticationEntryPoint;
+    private final CustomUserAuthenticationProvider customUserAuthenticationProvider;
+    private final JwtService jwtService;
+    private final UserService userService;
 
-    @Autowired
-    private CustomUserAuthenticationProvider customUserAuthenticationProvider;
-    
-    @Autowired
-    private JwtService jwtService;
-    
-    @Autowired
-    private UserService userService;
+    public SecurityConfig(UserAuthenticationEntryPoint userAuthenticationEntryPoint,
+                          CustomUserAuthenticationProvider customUserAuthenticationProvider,
+                          JwtService jwtService,
+                          UserService userService) {
+        this.userAuthenticationEntryPoint = userAuthenticationEntryPoint;
+        this.customUserAuthenticationProvider = customUserAuthenticationProvider;
+        this.jwtService = jwtService;
+        this.userService = userService;
+    }
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -42,12 +41,12 @@ public class SecurityConfig {
                 exceptionHandling.authenticationEntryPoint(userAuthenticationEntryPoint)
             )
 
-            // Add JWT filter before the BasicAuthenticationFilter
+            // Add JWT filter before the UsernamePasswordAuthenticationFilter
             .addFilterBefore(jwtAuthFilter,
-                    BasicAuthenticationFilter.class)
+                    UsernamePasswordAuthenticationFilter.class)
 
             // CSRF disabled for stateless REST APIs
-            .csrf(CsrfConfigurer::disable)
+            .csrf(csrf -> csrf.disable())
 
             .sessionManagement(session ->
                 session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
@@ -56,12 +55,13 @@ public class SecurityConfig {
             // Define which routes are public vs secured
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.POST, "/auth/**", "/public/**").permitAll()
+                // contests/contestants are readable without an account;
+                // creating, editing and deleting still requires authentication
+                .requestMatchers(HttpMethod.GET, "/contests/**", "/contestants/**").permitAll()
                 .requestMatchers("/vote/**").hasAnyRole("USER", "ADMIN")
-                //.requestMatchers("/contests/**").hasAnyRole("USER", "ADMIN")
                 .anyRequest().authenticated()
             )
-            .authenticationProvider(customUserAuthenticationProvider) // ✅ use for username/password login
-            .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class); 
+            .authenticationProvider(customUserAuthenticationProvider);
 
         return http.build();
     }

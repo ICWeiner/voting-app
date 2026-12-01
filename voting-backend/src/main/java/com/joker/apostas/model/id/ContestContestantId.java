@@ -17,6 +17,12 @@ public class ContestContestantId implements Serializable {
         this.contestantId = contestantId;
     }
 
+    public Long getContestId() { return contestId; }
+    public Long getContestantId() { return contestantId; }
+
+    public void setContestId(Long contestId) { this.contestId = contestId; }
+    public void setContestantId(Long contestantId) { this.contestantId = contestantId; }
+
     @Override
     public boolean equals(Object o) {
         if(this == o) return true;

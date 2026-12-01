@@ -1,13 +1,16 @@
+-- Reference schema for the voting app.
+-- Note: in normal development Hibernate manages the schema via
+-- spring.jpa.hibernate.ddl-auto (default: update). This file documents
+-- the shape of the data model.
+
 CREATE DATABASE joker;
 
 -- Drop tables
 
-DROP TABLE IF EXISTS Bet CASCADE;
+DROP TABLE IF EXISTS Vote CASCADE;
 DROP TABLE IF EXISTS ContestContestant CASCADE;
-DROP TABLE IF EXISTS ContestPresenter CASCADE;
 DROP TABLE IF EXISTS Contest CASCADE;
 DROP TABLE IF EXISTS Contestant CASCADE;
-DROP TABLE IF EXISTS Presenter CASCADE;
 DROP TABLE IF EXISTS Users CASCADE;
 
 -- Drop ENUM types
@@ -25,7 +28,7 @@ CREATE TYPE studies_type AS ENUM ('NONE', 'PRIMARY', 'SECONDARY', 'BACHELOR', 'M
 CREATE TABLE Users (
     userId SERIAL PRIMARY KEY,
     username VARCHAR(100) NOT NULL,
-    email VARCHAR(250),
+    email VARCHAR(100),
     passwordHash VARCHAR(250) NOT NULL,
     role user_role NOT NULL DEFAULT 'USER'
 );
@@ -39,11 +42,6 @@ CREATE TABLE Contestant (
     notes TEXT
 );
 
-CREATE TABLE Presenter (
-    presenterId SERIAL PRIMARY KEY,
-    presenterName VARCHAR(100)
-);
-
 CREATE TABLE Contest (
     contestId SERIAL PRIMARY KEY,
     title VARCHAR(250),
@@ -53,24 +51,20 @@ CREATE TABLE Contest (
     prize INT
 );
 
-CREATE TABLE Bet (
-    betId SERIAL PRIMARY KEY,
-    amount INT NOT NULL,
-    betDateTime TIMESTAMP,
-    userId INT NOT NULL REFERENCES Users(userId),
-    contestId INT NOT NULL REFERENCES Contest(contestId)
-);
-
 CREATE TABLE ContestContestant (
     contestId INT NOT NULL REFERENCES Contest(contestId),
     contestantId INT NOT NULL REFERENCES Contestant(contestantId),
     isSuperJoker BOOLEAN NOT NULL,
+    voteCount INT NOT NULL DEFAULT 0,
     PRIMARY KEY (contestId, contestantId)
 );
 
-CREATE TABLE ContestPresenter (
+CREATE TABLE Vote (
+    voteId SERIAL PRIMARY KEY,
+    username VARCHAR(100) NOT NULL,
     contestId INT NOT NULL REFERENCES Contest(contestId),
-    presenterId INT NOT NULL REFERENCES Presenter(presenterId),
-    notes TEXT,
-    PRIMARY KEY (contestId, presenterId)
+    contestantId INT NOT NULL REFERENCES Contestant(contestantId),
+    date DATE NOT NULL,
+    -- one vote per user per contest
+    CONSTRAINT uk_vote_username_contest UNIQUE (username, contestId)
 );

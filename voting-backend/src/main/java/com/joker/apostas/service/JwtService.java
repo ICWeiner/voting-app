@@ -5,27 +5,25 @@ import com.auth0.jwt.JWTVerifier;
 import com.auth0.jwt.algorithms.Algorithm;
 import com.auth0.jwt.exceptions.JWTVerificationException;
 import com.auth0.jwt.interfaces.DecodedJWT;
-import com.joker.apostas.dto.UserDto;
 
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
 
 import java.util.Base64;
-import java.util.Collections;
 import java.util.Date;
 
 @RequiredArgsConstructor
 @Service
 public class JwtService{
 
-    @Value("${security.jwt.token.secret-key:secret-key}")
+    @Value("${app.jwt.secret}")
     private String secretKey;
+
+    @Value("${app.jwt.expiration-seconds:3600}")
+    private long expirationSeconds;
 
     @PostConstruct
     protected void init() {
@@ -35,7 +33,7 @@ public class JwtService{
 
     public String createToken(String login) {
         Date now = new Date();
-        Date validity = new Date(now.getTime() + 3600000); // 1 hour
+        Date validity = new Date(now.getTime() + expirationSeconds * 1000);
 
         Algorithm algorithm = Algorithm.HMAC256(secretKey);
         return JWT.create()

@@ -19,7 +19,7 @@ import com.joker.apostas.model.id.ContestContestantId;
 import com.joker.apostas.service.ContestContestantService;
 
 @RestController
-@RequestMapping("/api")
+@RequestMapping("")
 public class ContestContestantController {
     private final ContestContestantService contestContestantService;
 

@@ -1,11 +1,9 @@
 package com.joker.apostas.service;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
-
 import com.joker.apostas.dto.CreateContestContestantDto;
 import com.joker.apostas.dto.CreateContestDto;
 import com.joker.apostas.dto.CreateContestantDto;
+import com.joker.apostas.exception.AppException;
 import com.joker.apostas.model.Contest;
 import com.joker.apostas.model.ContestContestant;
 import com.joker.apostas.model.Contestant;
@@ -13,38 +11,40 @@ import com.joker.apostas.model.id.ContestContestantId;
 import com.joker.apostas.repository.ContestContestantRepository;
 import com.joker.apostas.repository.ContestRepository;
 import com.joker.apostas.repository.ContestantRepository;
+import com.joker.apostas.repository.VoteRepository;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
 
 import jakarta.transaction.Transactional;
 
 @Service
 @Transactional
 public class ContestContestantService {
-    
-    @Autowired
-    private ContestRepository contestRepository;
-    
-    @Autowired
-    private ContestantRepository contestantRepository;
-    
-    @Autowired
-    private ContestContestantRepository contestContestantRepository;
 
-    public ContestContestantService(ContestRepository contestRepository, 
-                             ContestantRepository contestantRepository, 
-                             ContestContestantRepository contestContestantRepository) {
+    private final ContestRepository contestRepository;
+    private final ContestantRepository contestantRepository;
+    private final ContestContestantRepository contestContestantRepository;
+    private final VoteRepository voteRepository;
+
+    public ContestContestantService(ContestRepository contestRepository,
+                             ContestantRepository contestantRepository,
+                             ContestContestantRepository contestContestantRepository,
+                             VoteRepository voteRepository) {
         this.contestRepository = contestRepository;
         this.contestantRepository = contestantRepository;
         this.contestContestantRepository = contestContestantRepository;
+        this.voteRepository = voteRepository;
     }
 
     public Contest getContestById(Long id) {
         return contestRepository.findById(id)
-            .orElseThrow(() -> new RuntimeException("Contest not found with id " + id));
+            .orElseThrow(() -> new AppException("Concurso não encontrado.", HttpStatus.NOT_FOUND));
     }
 
     public Contestant getContestantById(Long id) {
         return contestantRepository.findById(id)
-            .orElseThrow(() -> new RuntimeException("Contestant not found with id " + id));
+            .orElseThrow(() -> new AppException("Concorrente não encontrado.", HttpStatus.NOT_FOUND));
     }
 
     //Create
@@ -71,9 +71,14 @@ public class ContestContestantService {
 
     public ContestContestant createContestContestant(CreateContestContestantDto dto) {
         Contest contest = this.contestRepository.findById(dto.contestId)
-            .orElseThrow(() -> new RuntimeException("Contest not found"));
+            .orElseThrow(() -> new AppException("Concurso não encontrado.", HttpStatus.NOT_FOUND));
         Contestant contestant = this.contestantRepository.findById(dto.contestantId)
-            .orElseThrow(() -> new RuntimeException("Contestant not found"));
+            .orElseThrow(() -> new AppException("Concorrente não encontrado.", HttpStatus.NOT_FOUND));
+
+        ContestContestantId id = new ContestContestantId(contest.getId(), contestant.getId());
+        if (contestContestantRepository.existsById(id)) {
+            throw new AppException("Esse concorrente já faz parte deste concurso.", HttpStatus.CONFLICT);
+        }
 
         ContestContestant contestContestant = new ContestContestant(contest, contestant, dto.isSuperJoker);
 
@@ -86,7 +91,9 @@ public class ContestContestantService {
     @Transactional
     public void deleteContest(Long id) {
         Contest contest = contestRepository.findById(id)
-            .orElseThrow(() -> new RuntimeException("Contest not found with id " + id));
+            .orElseThrow(() -> new AppException("Concurso não encontrado.", HttpStatus.NOT_FOUND));
+
+        voteRepository.deleteByContestId(id);
 
         contest.getContestContestants().forEach(cc -> {
             Contestant contestant = cc.getContestant();
@@ -100,24 +107,26 @@ public class ContestContestantService {
 
     public void deleteContestant(Long id) {
         if (!contestantRepository.existsById(id)) {
-            throw new RuntimeException("Contestant not found with id " + id);
+            throw new AppException("Concorrente não encontrado.", HttpStatus.NOT_FOUND);
         }
+        voteRepository.deleteByContestantId(id);
         contestantRepository.deleteById(id);
     }
 
     public void deleteContestContestant(ContestContestantId id) {
         if (!contestContestantRepository.existsById(id)) {
-            throw new RuntimeException("ContestContestant not found with id " + id);
+            throw new AppException("Esse par concurso/concorrente não existe.", HttpStatus.NOT_FOUND);
         }
+        voteRepository.deleteByContestIdAndContestantId(id.getContestId(), id.getContestantId());
         contestContestantRepository.deleteById(id);
     }
 
 
     //Update
 
-    public Contest updateContest(Long id, CreateContestDto dto) {         
+    public Contest updateContest(Long id, CreateContestDto dto) {
         Contest contest = contestRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Contest not found with id " + id));
+                .orElseThrow(() -> new AppException("Concurso não encontrado.", HttpStatus.NOT_FOUND));
 
         contest.setTitle(dto.title);
         contest.setDescription(dto.description);
@@ -130,7 +139,7 @@ public class ContestContestantService {
 
     public Contestant updateContestant(Long id, CreateContestantDto dto) {
         Contestant contestant = contestantRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Contestant not found with id " + id));
+                .orElseThrow(() -> new AppException("Concorrente não encontrado.", HttpStatus.NOT_FOUND));
 
         contestant.setName(dto.name);
         contestant.setProfession(dto.profession);
@@ -143,14 +152,14 @@ public class ContestContestantService {
 
     public ContestContestant updateContestContestant(ContestContestantId id, CreateContestContestantDto dto) {
         ContestContestant cc = contestContestantRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("ContestContestant not found with id " + id));
+                .orElseThrow(() -> new AppException("Esse par concurso/concorrente não existe.", HttpStatus.NOT_FOUND));
 
         Contest contest = contestRepository.findById(dto.contestId)
-                .orElseThrow(() -> new RuntimeException("Contest not found with id " + dto.contestId));
+                .orElseThrow(() -> new AppException("Concurso não encontrado.", HttpStatus.NOT_FOUND));
         cc.setContest(contest);
 
         Contestant contestant = contestantRepository.findById(dto.contestantId)
-                .orElseThrow(() -> new RuntimeException("Contestant not found with id " + dto.contestantId));
+                .orElseThrow(() -> new AppException("Concorrente não encontrado.", HttpStatus.NOT_FOUND));
         cc.setContestant(contestant);
 
         cc.setIsSuperJoker(dto.isSuperJoker != null ? dto.isSuperJoker : cc.getIsSuperJoker());
