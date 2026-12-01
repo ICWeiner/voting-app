@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import Layout from "../pages/Layout";
 import { useNavigate, useParams } from "react-router-dom";
+import { request } from "../helpers/axios_helper";
 
 const EditContestContestantForm = () => {
   const navigate = useNavigate();
@@ -43,9 +44,8 @@ const EditContestContestantForm = () => {
   useEffect(() => {
     const fetchContest = async () => {
       try {
-        const res = await fetch(`http://localhost:8000/contests/${id}`);
-        if (!res.ok) throw new Error("Failed to fetch contest");
-        const data = await res.json();
+        const res = await request("get", `/contests/${id}`);
+        const data = res.data;
 
         setContest({
           title: data.title || "",
@@ -92,37 +92,26 @@ const EditContestContestantForm = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      await fetch(`http://localhost:8000/contests/edit/${id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...contest, prize: contest.prize !== "" ? Number(contest.prize) : null })
-      });
+      await request("put", `/contests/edit/${id}`,
+        { ...contest, prize: contest.prize !== "" ? Number(contest.prize) : null });
 
       if (contestant1.id) {
-        await fetch(`http://localhost:8000/contestants/edit/${contestant1.id}`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            name: contestant1.name || null,
-            profession: contestant1.profession || null,
-            age: contestant1.age !== "" ? Number(contestant1.age) : null,
-            studies: contestant1.studies !== "" ? contestant1.studies : null,
-            notes: contestant1.notes || null
-          })
+        await request("put", `/contestants/edit/${contestant1.id}`, {
+          name: contestant1.name || null,
+          profession: contestant1.profession || null,
+          age: contestant1.age !== "" ? Number(contestant1.age) : null,
+          studies: contestant1.studies !== "" ? contestant1.studies : null,
+          notes: contestant1.notes || null
         });
       }
 
       if (contestant2.id) {
-        await fetch(`http://localhost:8000/contestants/edit/${contestant2.id}`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            name: contestant2.name || null,
-            profession: contestant2.profession || null,
-            age: contestant2.age !== "" ? Number(contestant2.age) : null,
-            studies: contestant2.studies !== "" ? contestant2.studies : null,
-            notes: contestant2.notes || null
-          })
+        await request("put", `/contestants/edit/${contestant2.id}`, {
+          name: contestant2.name || null,
+          profession: contestant2.profession || null,
+          age: contestant2.age !== "" ? Number(contestant2.age) : null,
+          studies: contestant2.studies !== "" ? contestant2.studies : null,
+          notes: contestant2.notes || null
         });
       }
 
