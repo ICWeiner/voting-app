@@ -10,15 +10,16 @@
 - Tests: backend 23 (pure unit, no DB needed), frontend 14 (Vitest)
 
 ## Known gaps / dead UI (deliberately parked)
-- **Layout sidebar** — 7 of 9 links are dead placeholders (`Histórico Apostas`,
-  `Apostas Comunidade`, `Ranking`, `Estatísticas`, `Perfil`, `Notificações`,
-  `Definições`, `FAQ`); only "Concursos" conceptually maps to the home page.
-  None of these features have backend endpoints.
+- **Layout sidebar** — every link now works: "Concursos" goes home, the rest
+  (`Histórico Apostas`, `Apostas Comunidade`, `Ranking`, `Estatísticas`,
+  `Perfil`, `Notificações`, `Definições`, `FAQ`) point at a "Brevemente"
+  placeholder (`/soon/:feature`). The actual features have no backend yet.
 - **Layout top bar** — search box does nothing; ❓🔔⚙️👤 icons are dead spans.
 - **HomePage "Estatísticas" card** — hardcoded fake numbers.
-- **Styling debt** — `index.css` is leftover Vite template CSS fighting
-  Bootstrap; `NavBar` uses inline styles; no dark mode (Bootstrap 5.3
-  `data-bs-theme` is the planned approach, see state below).
+- **Styling debt** — `NavBar` uses inline styles; no dark mode (Bootstrap 5.3
+  `data-bs-theme` is the planned approach). The leftover Vite template CSS in
+  `index.css` (which shrink-wrapped and vertically centered the whole app —
+  why `/auth` didn't fill the screen) was removed in Dec 2026.
 - Two navbars exist (App-level `NavBar` + `Layout` top bar) — planned merge.
 - Delete/edit confirmations are `window.confirm`/`alert` (acknowledged TODOs).
 - No community view of bets (how many users picked each value) — the data

@@ -1,6 +1,34 @@
 import React, { useState } from "react";
+import { Link } from "react-router-dom";
 import "../css/Home.css";
 import jokerLogo from "../assets/joker_logo.png";
+
+const NAV_ITEMS = [
+  { to: "/", label: "Concursos" },
+  { to: "/soon/historico", label: "Histórico Apostas" },
+  { to: "/soon/comunidade", label: "Apostas Comunidade" },
+  { to: "/soon/ranking", label: "Ranking" },
+  { to: "/soon/estatisticas", label: "Estatísticas" },
+  { divider: true, label: "Perfil", to: "/soon/perfil" },
+  { to: "/soon/notificacoes", label: "Notificações" },
+  { to: "/soon/definicoes", label: "Definições" },
+  { to: "/soon/faq", label: "FAQ" },
+];
+
+function SidebarNav() {
+  return (
+    <ul className="nav flex-column">
+      {NAV_ITEMS.map((item) => (
+        <React.Fragment key={item.label}>
+          {item.divider && <hr className="bg-warning" />}
+          <li className="nav-item">
+            <Link to={item.to} className="nav-link text-white">{item.label}</Link>
+          </li>
+        </React.Fragment>
+      ))}
+    </ul>
+  );
+}
 
 export default function Layout({ children }) {
   const [showSidebar, setShowSidebar] = useState(false);
@@ -10,18 +38,7 @@ export default function Layout({ children }) {
       {/* Sidebar for md+ screens */}
       <div className="bg-custom text-white p-3 flex-shrink-0 text-center d-none d-md-block" style={{ minWidth: "200px", maxWidth: "250px" }}>
         <img className="joker-logo" src={jokerLogo} alt="Joker logo"/>
-        <ul className="nav flex-column">
-          <li className="nav-item"><a href="#" className="nav-link text-white">Concursos</a></li>
-          <li className="nav-item"><a href="#" className="nav-link text-white">Histórico Apostas</a></li>
-          <li className="nav-item"><a href="#" className="nav-link text-white">Apostas Comunidade</a></li>
-          <li className="nav-item"><a href="#" className="nav-link text-white">Ranking</a></li>
-          <li className="nav-item"><a href="#" className="nav-link text-white">Estatísticas</a></li>
-          <hr className="bg-warning" />
-          <li className="nav-item"><a href="#" className="nav-link text-white">Perfil</a></li>
-          <li className="nav-item"><a href="#" className="nav-link text-white">Notificações</a></li>
-          <li className="nav-item"><a href="#" className="nav-link text-white">Definições</a></li>
-          <li className="nav-item"><a href="#" className="nav-link text-white">FAQ</a></li>
-        </ul>
+        <SidebarNav />
       </div>
 
       {/* Main content */}
@@ -53,18 +70,7 @@ export default function Layout({ children }) {
           <div className="offcanvas-mobile bg-custom text-white p-3 position-fixed top-0 start-0 vh-100" style={{ width: "250px", zIndex: 1050 }}>
             <button className="btn btn-outline-warning mb-3" onClick={() => setShowSidebar(false)}>✕ Fechar</button>
             <img className="joker-logo" src={jokerLogo} alt="Joker logo"/>
-            <ul className="nav flex-column">
-              <li className="nav-item"><a href="#" className="nav-link text-white">Concursos</a></li>
-              <li className="nav-item"><a href="#" className="nav-link text-white">Histórico Apostas</a></li>
-              <li className="nav-item"><a href="#" className="nav-link text-white">Apostas Comunidade</a></li>
-              <li className="nav-item"><a href="#" className="nav-link text-white">Ranking</a></li>
-              <li className="nav-item"><a href="#" className="nav-link text-white">Estatísticas</a></li>
-              <hr className="bg-warning" />
-              <li className="nav-item"><a href="#" className="nav-link text-white">Perfil</a></li>
-              <li className="nav-item"><a href="#" className="nav-link text-white">Notificações</a></li>
-              <li className="nav-item"><a href="#" className="nav-link text-white">Definições</a></li>
-              <li className="nav-item"><a href="#" className="nav-link text-white">FAQ</a></li>
-            </ul>
+            <SidebarNav />
           </div>
         )}
 
