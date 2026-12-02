@@ -10,20 +10,25 @@
 - Tests: backend 23 (pure unit, no DB needed), frontend 14 (Vitest)
 
 ## Known gaps / dead UI (deliberately parked)
-- **Layout sidebar** — every link now works: "Concursos" goes home, the rest
-  (`Histórico Apostas`, `Apostas Comunidade`, `Ranking`, `Estatísticas`,
-  `Perfil`, `Notificações`, `Definições`, `FAQ`) point at a "Brevemente"
-  placeholder (`/soon/:feature`). The actual features have no backend yet.
-- **Layout top bar** — search box does nothing; ❓🔔⚙️👤 icons are dead spans.
-- **HomePage "Estatísticas" card** — hardcoded fake numbers.
-- **Styling debt** — `NavBar` uses inline styles; no dark mode (Bootstrap 5.3
-  `data-bs-theme` is the planned approach). The leftover Vite template CSS in
-  `index.css` (which shrink-wrapped and vertically centered the whole app —
-  why `/auth` didn't fill the screen) was removed in Dec 2026.
-- Two navbars exist (App-level `NavBar` + `Layout` top bar) — planned merge.
+- **Layout top bar** — search and the ❓🔔⚙️👤 icons now route to
+  "Brevemente" placeholders (`/soon/pesquisa`, `/soon/faq`, …). The real
+  features have no backend yet.
+- **HomePage "Estatísticas" card** — placeholder pointing at
+  `/soon/estatisticas`; real aggregations don't exist yet.
+- **Styling debt** — `NavBar` (the App-level one) uses inline styles; the
+  two navbars (App-level + Layout top bar) are planned to merge.
 - Delete/edit confirmations are `window.confirm`/`alert` (acknowledged TODOs).
 - No community view of bets (how many users picked each value) — the data
   exists, only presentation is missing.
+
+## Theme
+- **Dark mode** (Dec 2026): Bootstrap 5.3 color modes. An inline script in
+  `index.html` applies the theme before React mounts — explicit user choice
+  in localStorage (`theme`) wins, otherwise the system `prefers-color-scheme`,
+  otherwise light. `ThemeToggle` (🌙/☀️ in the Layout top bar) flips and
+  persists it. Brand colors live as CSS variables in `Home.css`
+  (`--brand`, `--brand-text`) with dark variants; card surfaces use
+  `bg-body-tertiary`, **not** `bg-light` (which does not flip with the theme).
 
 ## Parked ideas (rough priority)
 1. **Community tally** per prize value on the detail page (cheap, data exists).

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import Layout from "./Layout";
 import { request, getAuthUser } from "../helpers/axios_helper";
 
@@ -107,22 +107,13 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* Stats */}
+      {/* Stats (under development) */}
       <div className="col-12 col-lg-4">
         <div className="card bg-custom text-white text-center shadow-sm m-5">
           <div className="card-body">
             <h5>Estatísticas</h5>
-            <p><strong>As minhas estatísticas:</strong></p>
-            <div className="d-flex flex-column gap-2">
-              <button className="btn btn-outline-warning">2,5 acertos por semana</button>
-              <button className="btn btn-outline-warning">20 / 30 acertos no total</button>
-            </div>
-            <hr />
-            <p><strong>Estatísticas gerais:</strong></p>
-            <div className="d-flex flex-column gap-2">
-              <button className="btn btn-outline-warning">200€ resultado mais frequente</button>
-              <button className="btn btn-outline-warning">Mais alguma coisa</button>
-            </div>
+            <p className="mb-3">🚧 Em desenvolvimento — brevemente!</p>
+            <Link to="/soon/estatisticas" className="btn btn-outline-warning">Saber mais</Link>
           </div>
         </div>
       </div>

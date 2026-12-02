@@ -127,7 +127,7 @@ export default function ContestContestantDetail() {
       <div className="col-md-6 mb-4">
         <div className="card shadow-sm border-warning">
           <div className="card-header bg-custom text-white fw-bold">{headerLabel}</div>
-          <div className="card-body bg-light text-custom">
+          <div className="card-body bg-body-tertiary text-custom">
             <p><strong>Nome:</strong> {cc.contestant?.name}</p>
             <p><strong>Profissão:</strong> {cc.contestant?.profession || "---"}</p>
             <p><strong>Idade:</strong> {cc.contestant?.age || "---"}</p>
@@ -197,7 +197,7 @@ export default function ContestContestantDetail() {
         {/* Contest info */}
         <div className="card shadow-sm border-warning mb-4">
           <div className="card-header bg-custom text-white fw-bold">Informação do Concurso</div>
-          <div className="card-body bg-light text-custom">
+          <div className="card-body bg-body-tertiary text-custom">
             <p><strong>Título:</strong> {title}</p>
             <p><strong>Descrição:</strong> {description}</p>
             <p><strong>Início:</strong> {startDateTime ? formatDateTime(startDateTime) : "---"}</p>
@@ -220,7 +220,7 @@ export default function ContestContestantDetail() {
         {/* Betting */}
         <div className="card shadow-sm border-warning mb-4">
           <div className="card-header bg-custom text-white fw-bold">Aposta no Resultado</div>
-          <div className="card-body bg-light text-custom">
+          <div className="card-body bg-body-tertiary text-custom">
             {renderBetSection()}
           </div>
         </div>
@@ -229,7 +229,7 @@ export default function ContestContestantDetail() {
         {isAdmin && !resultPublished && (
           <div className="card shadow-sm border-success mb-4">
             <div className="card-header bg-custom text-white fw-bold">Publicar Resultado (admin)</div>
-            <div className="card-body bg-light text-custom d-flex flex-wrap gap-2 align-items-center">
+            <div className="card-body bg-body-tertiary text-custom d-flex flex-wrap gap-2 align-items-center">
               <label className="form-label mb-0 me-1" htmlFor="admin-prize-select">Valor final do prémio:</label>
               <select
                 id="admin-prize-select"

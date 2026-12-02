@@ -1,7 +1,8 @@
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import "../css/Home.css";
 import jokerLogo from "../assets/joker_logo.png";
+import ThemeToggle from "../components/ThemeToggle";
 
 const NAV_ITEMS = [
   { to: "/", label: "Concursos" },
@@ -32,6 +33,12 @@ function SidebarNav() {
 
 export default function Layout({ children }) {
   const [showSidebar, setShowSidebar] = useState(false);
+  const navigate = useNavigate();
+
+  const handleSearch = (e) => {
+    e.preventDefault();
+    navigate("/soon/pesquisa");
+  };
 
   return (
     <div className="d-flex flex-column flex-md-row min-vh-100">
@@ -50,18 +57,19 @@ export default function Layout({ children }) {
             ☰
           </button>
 
-          {/* Search bar */}
-          <div className="d-flex flex-grow-1 me-3 bg-custom p-2 rounded mb-2 mb-md-0">
+          {/* Search bar (search itself is under development) */}
+          <form className="d-flex flex-grow-1 me-3 bg-custom p-2 rounded mb-2 mb-md-0" onSubmit={handleSearch}>
             <input className="form-control me-2" type="search" placeholder="Pesquisar..." />
             <button className="btn btn-outline-warning" type="submit">🔍</button>
-          </div>
+          </form>
 
           {/* Icons on the right */}
           <div className="ms-auto d-flex gap-3 align-items-center">
-            <span className="text-dark">❓</span>
-            <span className="text-dark">🔔</span>
-            <span className="text-dark">⚙️</span>
-            <span className="text-dark">👤</span>
+            <Link to="/soon/faq" className="text-body" title="FAQ">❓</Link>
+            <Link to="/soon/notificacoes" className="text-body" title="Notificações">🔔</Link>
+            <Link to="/soon/definicoes" className="text-body" title="Definições">⚙️</Link>
+            <Link to="/soon/perfil" className="text-body" title="Perfil">👤</Link>
+            <ThemeToggle />
           </div>
         </nav>
 
