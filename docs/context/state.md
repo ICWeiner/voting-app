@@ -32,10 +32,22 @@
 
 ## Parked ideas (rough priority)
 1. **Community tally** per prize value on the detail page (cheap, data exists).
-2. **Dark mode + general UI pass** (Bootstrap color modes, remove template CSS,
-   merge navbars, restyle Layout).
+2. **Merge the two navbars** and restyle the remaining inline-styled pieces.
 3. **Result scraping** from RTP instead of manual publish (scraper infra exists).
 4. History / ranking / stats pages (needs new endpoints).
+5. **Internet-facing deployment on the homelab** — see the prerequisites below.
+
+## Internet-facing deployment prerequisites (homelab experiment)
+Before exposing the app beyond localhost (ADR-0010 records what was accepted
+for the laptop-only threat model and what must change):
+- reverse proxy with **TLS** in front of the backend (Caddy/nginx);
+- `TRUST_XFF=true` **only** when that proxy overwrites `X-Forwarded-For` —
+  the default `false` is what stops clients spoofing their rate-limit key;
+- bind the backend and Postgres to **loopback** (or firewall them);
+- revisit account-enumeration trade-offs (M-1/M-2 in ADR-0010);
+- rotate any credentials that ever lived in git history (done Dec 2026 for
+  the admin seed); consider a startup check refusing dev/seed passwords
+  outside a dev profile.
 
 ## Environment quirks (this machine)
 - Fedora 45 ships **JDK 25 only** — fine, it compiles the Java 21 target

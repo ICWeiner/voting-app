@@ -75,6 +75,38 @@ class ContestContestantServiceTest {
     }
 
     @Test
+    void setResultIsWriteOnce() {
+        contest.setPrize(3000); // result already published
+        when(contestRepository.findById(1L)).thenReturn(Optional.of(contest));
+
+        assertThatThrownBy(() -> service.setResult(1L, 50000))
+                .isInstanceOf(AppException.class)
+                .hasMessageContaining("já foi publicado")
+                .extracting("status")
+                .isEqualTo(HttpStatus.CONFLICT);
+
+        verify(contestRepository, never()).save(any());
+    }
+
+    @Test
+    void deleteContestRemovesVotesButKeepsContestants() {
+        contest.setId(1L);
+        com.joker.apostas.model.Contestant contestant = new com.joker.apostas.model.Contestant();
+        contestant.setId(10L);
+        com.joker.apostas.model.ContestContestant cc = new com.joker.apostas.model.ContestContestant(
+                contest, contestant, false);
+        contest.setContestContestants(java.util.List.of(cc));
+        when(contestRepository.findById(1L)).thenReturn(Optional.of(contest));
+
+        service.deleteContest(1L);
+
+        verify(voteRepository).deleteByContestId(1L);
+        // the contestant row must survive: it may belong to other contests
+        verify(contestantRepository, never()).delete(any());
+        verify(contestRepository).delete(contest);
+    }
+
+    @Test
     void setResultRejectsUnknownContest() {
         when(contestRepository.findById(1L)).thenReturn(Optional.empty());
 

@@ -94,14 +94,9 @@ public class ContestContestantService {
         Contest contest = contestRepository.findById(id)
             .orElseThrow(() -> new AppException("Concurso não encontrado.", HttpStatus.NOT_FOUND));
 
+        // the join rows cascade with the contest; Contestant rows are kept —
+        // they may be shared with other contests and are never deleted here
         voteRepository.deleteByContestId(id);
-
-        contest.getContestContestants().forEach(cc -> {
-            Contestant contestant = cc.getContestant();
-            contestContestantRepository.delete(cc);
-            contestantRepository.delete(contestant);
-        });
-
         contestRepository.delete(contest);
     }
 
@@ -124,7 +119,8 @@ public class ContestContestantService {
     /**
      * Publishes the final result of a contest: the prize value the team won.
      * Once set, users can see whether their bet was right or wrong, and
-     * further bets are closed.
+     * further bets are closed. The result is write-once: publishing again
+     * would silently flip everyone's Acertaste/Erraste with no audit trail.
      */
     public Contest setResult(Long contestId, Integer prize) {
         Contest contest = contestRepository.findById(contestId)
@@ -132,6 +128,10 @@ public class ContestContestantService {
 
         if (!PrizeLadder.isValid(prize)) {
             throw new AppException("Valor de prémio inválido.", HttpStatus.BAD_REQUEST);
+        }
+
+        if (contest.getPrize() != null) {
+            throw new AppException("O resultado deste concurso já foi publicado.", HttpStatus.CONFLICT);
         }
 
         contest.setPrize(prize);
