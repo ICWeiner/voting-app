@@ -80,6 +80,10 @@ describe('ContestContestantDetail', () => {
     expect(screen.getByText('Eduardo')).toBeInTheDocument();
     expect(screen.getByText('Concorrente Principal')).toBeInTheDocument();
     expect(screen.getByText('Concorrente Super Joker')).toBeInTheDocument();
+
+    // regular users can look and bet, but not manage the contest
+    expect(screen.queryByRole('button', { name: 'Editar' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Eliminar' })).not.toBeInTheDocument();
   });
 
   it('offers the whole prize ladder and submits the selected bet', async () => {
@@ -152,6 +156,12 @@ describe('ContestContestantDetail', () => {
     window.confirm = () => true;
 
     renderDetail();
+
+    // admins also get the management buttons
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Editar' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Eliminar' })).toBeInTheDocument();
+    });
 
     const select = await waitFor(() => screen.getByLabelText(/Valor final do prémio/));
     fireEvent.change(select, { target: { value: '50000' } });

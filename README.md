@@ -119,7 +119,8 @@ To make the checks block merging, enable branch protection in
 
 ### Promoting an admin
 
-Accounts register as plain users. To make yourself admin:
+Accounts register as plain users and can only browse contests and place
+bets. To make yourself admin (managing contests, publishing results):
 
 ```bash
 podman exec -it my_postgres psql -U apostas -d joker \
@@ -144,8 +145,8 @@ frontend picks up your role.)
 |---|---|---|
 | `POST /auth/register`, `POST /auth/login` | public | create account / get JWT (rate limited) |
 | `GET /contests`, `GET /contests/{id}` | public | list / detail (includes vote counts and winner) |
-| `POST /contests/create`, `PUT /contests/edit/{id}`, `DELETE /contests/delete/{id}` | user | contest CRUD |
-| analogous `/contestants/...` and `/contest-contestants/...` routes | user | contestant CRUD |
+| `POST /contests/create`, `PUT /contests/edit/{id}`, `DELETE /contests/delete/{id}` | admin | contest CRUD |
+| analogous `/contestants/...` and `/contest-contestants/...` routes | admin | contestant CRUD |
 | `PUT /contests/result/{id}` | admin | publish the final prize value (`{ prize }`) |
 | `POST /vote` | user | place a bet (`{ contestId, prize }`; username comes from the token) |
 | `GET /vote/my?contestId=…` | user | your vote in a contest (204 if none) |

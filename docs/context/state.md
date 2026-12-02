@@ -46,6 +46,11 @@
 - `@EnableWebMvc` silently disables Spring Boot's Jackson defaults — dates
   became arrays and the frontend showed "Invalid Date" (fixed, ADR-0008;
   pinned by `JsonDateFormatTest`).
+- **Role-denied requests used to come back as 401:** the default access
+  denied handler `sendError(403)`s, the container dispatches to `/error`,
+  the JWT filter skips ERROR dispatches (OncePerRequestFilter default), and
+  the entry point rewrites the response as anonymous. Fixed with a custom
+  `UserAccessDeniedHandler` + `/error` permitAll (ADR-0009).
 - `psql -c "a; b; c"` runs as **one transaction** — an error in the last
   statement rolls back the earlier ones (this silently undid a migration once).
   Run migrations as separate `psql -c` calls.
