@@ -14,3 +14,4 @@ rather than deleting it.
 | 0006 | Test strategy: pure unit tests, no DB dependency | Accepted |
 | 0007 | CI runs before merge into dev | Accepted |
 | 0008 | No @EnableWebMvc — Spring Boot owns MVC config (ISO dates) | Accepted |
+| 0009 | Users bet, admins manage; clean 403 for role denial | Accepted |

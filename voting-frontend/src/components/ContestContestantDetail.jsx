@@ -114,7 +114,7 @@ export default function ContestContestantDetail() {
 
   const formatDateTime = (date) => {
     const d = new Date(date);
-    return d.toLocaleString([], { dateStyle: "short", timeStyle: "short" });
+    return d.toLocaleString("pt-PT", { dateStyle: "short", timeStyle: "short" });
   };
 
   const main = contestContestants?.find(c => !c.isSuperJoker);
@@ -251,8 +251,12 @@ export default function ContestContestantDetail() {
 
         {/* Actions */}
         <div className="text-center mt-4">
-          <button className="btn btn-warning me-2 text-custom" onClick={() => navigate(`/contest-contestants/edit/${id}`)}>Editar</button>
-          <button className="btn btn-danger me-2" onClick={handleDelete}>Eliminar</button>
+          {isAdmin && (
+            <>
+              <button className="btn btn-warning me-2 text-custom" onClick={() => navigate(`/contest-contestants/edit/${id}`)}>Editar</button>
+              <button className="btn btn-danger me-2" onClick={handleDelete}>Eliminar</button>
+            </>
+          )}
           <button className="btn btn-custom" onClick={() => navigate("/")}>Voltar</button>
         </div>
       </div>

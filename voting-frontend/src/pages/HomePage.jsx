@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Layout from "./Layout";
-import { request } from "../helpers/axios_helper";
+import { request, getAuthUser } from "../helpers/axios_helper";
 
 export default function HomePage() {
   const [contests, setContests] = useState([]);
   const navigate = useNavigate();
+  const isAdmin = getAuthUser()?.role === "ADMIN";
 
   useEffect(() => {
     request("get", "/contests")
@@ -47,7 +48,9 @@ export default function HomePage() {
       <div className="flex-grow-1 m-3 text-center text-custom">
         <h3>Concursos</h3>
         <div className="table-responsive">
-          <button className="btn btn-sm btn-custom border-warning m-2 d-flex flex-row" onClick={() => handleCreate()}>Adicionar Concurso</button>
+          {isAdmin && (
+            <button className="btn btn-sm btn-custom border-warning m-2 d-flex flex-row" onClick={() => handleCreate()}>Adicionar Concurso</button>
+          )}
           <table className="table mt-3 mb-0">
             <thead>
               <tr>
@@ -81,17 +84,21 @@ export default function HomePage() {
                         contestDate.getMonth() === yesterday.getMonth() &&
                         contestDate.getFullYear() === yesterday.getFullYear();
 
-                      const time = contestDate.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+                      const time = contestDate.toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" });
 
                       if (isToday) return `Hoje, ${time}`;
                       if (isYesterday) return `Ontem, ${time}`;
-                      return `${contestDate.toLocaleDateString() + ", "} ${time}`;
+                      return `${contestDate.toLocaleDateString("pt-PT")} ${time}`;
                     })()}
                   </td>
                   <td>
                     <button className="btn btn-sm btn-custom me-2" onClick={() => handleView(contest.id)}>Ver mais</button>
-                    <button className="btn btn-sm btn-warning me-2 text-custom" onClick={() => handleEdit(contest.id)}>Editar</button>
-                    <button className="btn btn-sm btn-danger" onClick={() => handleDelete(contest.id)}>Eliminar</button>
+                    {isAdmin && (
+                      <>
+                        <button className="btn btn-sm btn-warning me-2 text-custom" onClick={() => handleEdit(contest.id)}>Editar</button>
+                        <button className="btn btn-sm btn-danger" onClick={() => handleDelete(contest.id)}>Eliminar</button>
+                      </>
+                    )}
                   </td>
                 </tr>
               ))}
