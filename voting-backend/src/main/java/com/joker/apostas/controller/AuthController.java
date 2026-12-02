@@ -13,6 +13,7 @@ import jakarta.validation.Valid;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -31,6 +32,13 @@ public class AuthController {
     private final JwtService jwtService;
     private final AuthRateLimiter rateLimiter;
 
+    /**
+     * Only enable when the app runs behind a reverse proxy that overwrites
+     * X-Forwarded-For; otherwise clients could spoof their rate-limit key.
+     */
+    @Value("${app.auth.trust-forwarded-for:false}")
+    private boolean trustForwardedFor;
+
     public AuthController(UserService userService, JwtService jwtService, AuthRateLimiter rateLimiter) {
         this.userService = userService;
         this.jwtService = jwtService;
@@ -40,16 +48,18 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<UserDto> login(@RequestBody @Valid CredentialsDto credentialsDto,
             HttpServletRequest request) {
-        String key = credentialsDto.getIdentifier() + "|" + clientIp(request);
-        rateLimiter.assertLoginAllowed(key);
+        String ip = clientIp(request);
+        String ipKey = credentialsDto.getIdentifier() + "|" + ip;
+        String identifierKey = credentialsDto.getIdentifier();
+        rateLimiter.assertLoginAllowed(ipKey, identifierKey);
 
         try {
             UserDto userDto = userService.login(credentialsDto);
-            rateLimiter.clearLoginFailures(key);
+            rateLimiter.clearLoginFailures(ipKey, identifierKey);
             userDto.setToken(jwtService.createToken(userDto.getUsername()));
             return ResponseEntity.ok(userDto);
         } catch (AppException e) {
-            rateLimiter.recordLoginFailure(key);
+            rateLimiter.recordLoginFailure(ipKey, identifierKey);
             log.info("Failed login for '{}'", credentialsDto.getIdentifier());
             throw e;
         }
@@ -60,18 +70,22 @@ public class AuthController {
             HttpServletRequest request) {
         String ip = clientIp(request);
         rateLimiter.assertRegistrationAllowed(ip);
-        rateLimiter.recordRegistration(ip);
 
         UserDto createdUser = userService.register(signUpDto);
+        // count only successful registrations: failed attempts must not
+        // lock out a whole NAT/shared IP for an hour
+        rateLimiter.recordRegistration(ip);
+
         createdUser.setToken(jwtService.createToken(signUpDto.getUsername()));
         return ResponseEntity.created(URI.create("/users/" + createdUser.getId())).body(createdUser);
     }
 
     private String clientIp(HttpServletRequest request) {
-        // behind a reverse proxy the real client IP arrives in X-Forwarded-For
-        String forwarded = request.getHeader("X-Forwarded-For");
-        if (forwarded != null && !forwarded.isBlank()) {
-            return forwarded.split(",")[0].trim();
+        if (trustForwardedFor) {
+            String forwarded = request.getHeader("X-Forwarded-For");
+            if (forwarded != null && !forwarded.isBlank()) {
+                return forwarded.split(",")[0].trim();
+            }
         }
         return request.getRemoteAddr();
     }
