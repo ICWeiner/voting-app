@@ -12,7 +12,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class SetResultDto {
 
-    /** The contestant that won the contest. */
+    /** The final prize value the team won. Must be on the prize ladder. */
     @NotNull
-    private Long contestantId;
+    private Integer prize;
 }

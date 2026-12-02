@@ -15,6 +15,7 @@ public class CreateVoteDto {
     @NotNull
     private Long contestId;
 
+    /** A value from the prize ladder (0, 200, 500, 1000, 3000, 10000, 50000). */
     @NotNull
-    private Long contestantId;
+    private Integer prize;
 }

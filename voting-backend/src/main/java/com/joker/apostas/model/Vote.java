@@ -14,10 +14,11 @@ import jakarta.persistence.UniqueConstraint;
 import java.time.LocalDate;
 
 /**
- * A vote cast by a user on one contestant of one contest.
+ * A user's bet on the final prize value that the contestants (a team) win
+ * in one contest.
  *
- * <p>The (username, contest) pair is unique: each user may vote at most once
- * per contest. The aggregated tally is kept on {@link ContestContestant#getVoteCount()}.</p>
+ * <p>The (username, contest) pair is unique: each user may bet once per
+ * contest, on one value of the {@link PrizeLadder}.</p>
  */
 @Entity
 @Table(name = "vote", uniqueConstraints = {
@@ -36,20 +37,19 @@ public class Vote {
     @JsonIgnore
     private Contest contest;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "contestantid", nullable = false)
-    @JsonIgnore
-    private Contestant contestant;
+    /** The prize value the user predicts the team will win. */
+    @Column(name = "prize", nullable = false)
+    private Integer prize;
 
     @Column(name = "date", nullable = false)
     private LocalDate date;
 
     public Vote() {}
 
-    public Vote(String username, Contest contest, Contestant contestant, LocalDate date) {
+    public Vote(String username, Contest contest, Integer prize, LocalDate date) {
         this.username = username;
         this.contest = contest;
-        this.contestant = contestant;
+        this.prize = prize;
         this.date = date;
     }
 
@@ -57,12 +57,12 @@ public class Vote {
     public Long getId() { return id; }
     public String getUsername() { return username; }
     public Contest getContest() { return contest; }
-    public Contestant getContestant() { return contestant; }
+    public Integer getPrize() { return prize; }
     public LocalDate getDate() { return date; }
 
     public void setId(Long id) { this.id = id; }
     public void setUsername(String username) { this.username = username; }
     public void setContest(Contest contest) { this.contest = contest; }
-    public void setContestant(Contestant contestant) { this.contestant = contestant; }
+    public void setPrize(Integer prize) { this.prize = prize; }
     public void setDate(LocalDate date) { this.date = date; }
 }

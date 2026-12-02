@@ -85,7 +85,7 @@ public class ContestContestantController {
         @PutMapping("/contests/result/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public Contest setResult(@PathVariable Long id, @Valid @RequestBody SetResultDto dto) {
-        return contestContestantService.setResult(id, dto.getContestantId());
+        return contestContestantService.setResult(id, dto.getPrize());
     }
 
     @PutMapping("/contests/edit/{id}")

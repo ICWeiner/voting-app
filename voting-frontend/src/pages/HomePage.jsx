@@ -53,7 +53,7 @@ export default function HomePage() {
               <tr>
                 <th className="bg-custom text-white">Título</th>
                 <th className="bg-custom text-white">Nome concorrentes</th>
-                <th className="bg-custom text-white">Prémio (€)</th>
+                <th className="bg-custom text-white">Resultado (€)</th>
                 <th className="bg-custom text-white">Data e hora</th>
                 <th className="bg-custom text-white">Ações</th>
               </tr>
@@ -63,7 +63,7 @@ export default function HomePage() {
                 <tr key={contest.id} className="border-warning">
                   <td className="text-custom border-warning">{contest.title}</td>
                   <td className="text-custom">{contest.contestContestants?.map(cc => cc.contestant?.name).join(", ")}</td>
-                  <td className="text-custom">{contest.prize} €</td>
+                  <td className="text-custom">{contest.prize != null ? contest.prize.toLocaleString('pt-PT') : "---"}</td>
                   <td className="text-custom">
                     {(() => {
                       const contestDate = new Date(contest.startDateTime);

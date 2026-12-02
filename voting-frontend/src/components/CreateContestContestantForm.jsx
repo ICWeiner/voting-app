@@ -18,8 +18,7 @@ const CreateContestContestantForm = () => {
     title: "",
     description: "",
     startDateTime: getTodayAt21(), // default to today 21:00
-    endDateTime: "",
-    prize: ""
+    endDateTime: ""
   });
 
   const [contestant1, setContestant1] = useState({
@@ -61,7 +60,7 @@ const CreateContestContestantForm = () => {
     e.preventDefault();
     try {
       const contestRes = await request("post", "/contests/create",
-        { ...contest, prize: contest.prize !== "" ? Number(contest.prize) : null });
+        { ...contest });
       const contestId = contestRes.data.id;
 
       const contestant1Res = await request("post", "/contestants/create",
@@ -77,7 +76,7 @@ const CreateContestContestantForm = () => {
         { contestId, contestantId: contestant2Res.data.id, isSuperJoker: true });
 
       console.log("Contest and contestants created successfully!"); //TODO improve error and success messages
-      setContest({ title: "", description: "", startDateTime: "", endDateTime: "", prize: "" });
+      setContest({ title: "", description: "", startDateTime: "", endDateTime: "" });
       setContestant1({ name: "", profession: "", age: "", studies: "", notes: "" });
       setContestant2({ name: "", profession: "", age: "", studies: "", notes: "" });
       setAllowCustomEndDate(false);
@@ -119,25 +118,6 @@ const CreateContestContestantForm = () => {
                     <label className="form-check-label">Definir manualmente</label>
                   </div>
                 </div>
-              </div>
-              <div className="mb-3 col-md-4">
-                <label className="form-label">Prémio (€)</label>
-                <select
-                  name="prize"
-                  className="form-select"
-                  value={contest.prize}
-                  onChange={handleContestChange}
-                >
-                  <option value="">Selecione o prémio</option>
-                  <option value={0}>0 €</option>
-                  <option value={200}>200 €</option>
-                  <option value={500}>500 €</option>
-                  <option value={1000}>1.000 €</option>
-                  <option value={3000}>3.000 €</option>
-                  <option value={10000}>10.000 €</option>
-                  <option value={50000}>50.000 €</option>
-                </select>
-                <small className="text-muted">Se não selecionar, o prémio será considerado desconhecido.</small>
               </div>
             </div>
           </div>

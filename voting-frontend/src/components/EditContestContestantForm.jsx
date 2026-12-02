@@ -11,8 +11,7 @@ const EditContestContestantForm = () => {
     title: "",
     description: "",
     startDateTime: "",
-    endDateTime: "",
-    prize: ""
+    endDateTime: ""
   });
 
   const [contestant1, setContestant1] = useState({
@@ -51,8 +50,7 @@ const EditContestContestantForm = () => {
           title: data.title || "",
           description: data.description || "",
           startDateTime: data.startDateTime ? formatDateForInput(data.startDateTime) : "",
-          endDateTime: data.endDateTime ? formatDateForInput(data.endDateTime) : "",
-          prize: data.prize != null ? data.prize : ""
+          endDateTime: data.endDateTime ? formatDateForInput(data.endDateTime) : ""
         });
 
         const cc = data.contestContestants || [];
@@ -93,7 +91,7 @@ const EditContestContestantForm = () => {
     e.preventDefault();
     try {
       await request("put", `/contests/edit/${id}`,
-        { ...contest, prize: contest.prize !== "" ? Number(contest.prize) : null });
+        { ...contest });
 
       if (contestant1.id) {
         await request("put", `/contestants/edit/${contestant1.id}`, {
@@ -154,20 +152,6 @@ const EditContestContestantForm = () => {
                     <label className="form-check-label">Definir manualmente</label>
                   </div>
                 </div>
-              </div>
-              <div className="mb-3 col-md-4">
-                <label className="form-label">Prémio (€)</label>
-                <select name="prize" className="form-select" value={contest.prize} onChange={handleContestChange}>
-                  <option value="">Selecione o prémio</option>
-                  <option value={0}>0 €</option>
-                  <option value={200}>200 €</option>
-                  <option value={500}>500 €</option>
-                  <option value={1000}>1.000 €</option>
-                  <option value={3000}>3.000 €</option>
-                  <option value={10000}>10.000 €</option>
-                  <option value={50000}>50.000 €</option>
-                </select>
-                <small className="text-muted">Se não selecionar, o prémio será considerado desconhecido.</small>
               </div>
             </div>
           </div>

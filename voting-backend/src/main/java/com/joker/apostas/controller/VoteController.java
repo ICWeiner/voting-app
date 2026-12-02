@@ -32,22 +32,22 @@ public class VoteController {
     }
 
     /**
-     * Casts a vote in a contest. The username is taken from the authenticated
-     * principal, never from the request body.
+     * Places a bet on the final prize value of a contest. The username is
+     * taken from the authenticated principal, never from the request body.
      */
     @PostMapping
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public ResponseEntity<VoteDto> submitVote(@Valid @RequestBody CreateVoteDto dto,
             Authentication authentication) {
-        log.info("User '{}' is voting in contest {}", authentication.getName(), dto.getContestId());
+        log.info("User '{}' is betting on contest {}", authentication.getName(), dto.getContestId());
         Vote vote = voteService.submitVote(authentication.getName(), dto.getContestId(),
-                dto.getContestantId());
+                dto.getPrize());
         return ResponseEntity.ok(toDto(vote));
     }
 
     /**
-     * Returns the vote the current user has cast in a contest, or 204 No Content
-     * if they have not voted yet.
+     * Returns the bet the current user has placed on a contest, or 204 No
+     * Content if they have not bet yet.
      */
     @GetMapping("/my")
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
@@ -62,7 +62,7 @@ public class VoteController {
         return VoteDto.builder()
                 .id(vote.getId())
                 .contestId(vote.getContest().getId())
-                .contestantId(vote.getContestant().getId())
+                .prize(vote.getPrize())
                 .date(vote.getDate())
                 .build();
     }

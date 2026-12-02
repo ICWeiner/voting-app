@@ -22,25 +22,23 @@ Table Contest {
   description varchar
   startDateTime DATETIME
   endDateTime DATETIME
-  prize integer
+  prize integer // NULL until the result is published
 }
 
 Table ContestContestant {
   contestId integer [primary key]
   contestantId integer [primary key]
   isSuperJoker bool [not null]
-  voteCount integer [not null, default: 0]
 }
 
 Table Vote {
   voteId integer [primary key]
   username varchar [not null]
   contestId integer [not null]
-  contestantId integer [not null]
+  prize integer [not null]
   date datetime [not null]
 }
 
 Ref: Users.username <> Vote.username
 Ref: Contest.contestId <> Contestant.contestantId
 Ref: Vote.contestId < Contest.contestId
-Ref: Vote.contestantId < Contestant.contestantId

@@ -2,7 +2,6 @@ package com.joker.apostas.service;
 
 import com.joker.apostas.exception.AppException;
 import com.joker.apostas.model.Contest;
-import com.joker.apostas.model.id.ContestContestantId;
 import com.joker.apostas.repository.ContestContestantRepository;
 import com.joker.apostas.repository.ContestRepository;
 import com.joker.apostas.repository.ContestantRepository;
@@ -53,28 +52,24 @@ class ContestContestantServiceTest {
     }
 
     @Test
-    void setResultPublishesTheWinner() {
+    void setResultPublishesTheFinalPrize() {
         when(contestRepository.findById(1L)).thenReturn(Optional.of(contest));
-        when(contestContestantRepository.existsById(new ContestContestantId(1L, 10L)))
-                .thenReturn(true);
         when(contestRepository.save(any(Contest.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        Contest result = service.setResult(1L, 10L);
+        Contest result = service.setResult(1L, 3000);
 
-        assertThat(result.getWinnerContestantId()).isEqualTo(10L);
+        assertThat(result.getPrize()).isEqualTo(3000);
     }
 
     @Test
-    void setResultRejectsContestantNotInTheContest() {
+    void setResultRejectsValueOutsideTheLadder() {
         when(contestRepository.findById(1L)).thenReturn(Optional.of(contest));
-        when(contestContestantRepository.existsById(new ContestContestantId(1L, 10L)))
-                .thenReturn(false);
 
-        assertThatThrownBy(() -> service.setResult(1L, 10L))
+        assertThatThrownBy(() -> service.setResult(1L, 250))
                 .isInstanceOf(AppException.class)
                 .extracting("status")
-                .isEqualTo(HttpStatus.NOT_FOUND);
+                .isEqualTo(HttpStatus.BAD_REQUEST);
 
         verify(contestRepository, never()).save(any());
     }
@@ -83,7 +78,7 @@ class ContestContestantServiceTest {
     void setResultRejectsUnknownContest() {
         when(contestRepository.findById(1L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.setResult(1L, 10L))
+        assertThatThrownBy(() -> service.setResult(1L, 3000))
                 .isInstanceOf(AppException.class)
                 .extracting("status")
                 .isEqualTo(HttpStatus.NOT_FOUND);
