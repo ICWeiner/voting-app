@@ -43,6 +43,11 @@ public class VoteService {
             throw new AppException("Valor de aposta inválido.", HttpStatus.BAD_REQUEST);
         }
 
+        if (contest.getPrize() != null) {
+            // the result is already published: betting is closed, not just hidden in the UI
+            throw new AppException("As apostas neste concurso estão encerradas.", HttpStatus.CONFLICT);
+        }
+
         if (voteRepository.findByUsernameAndContestId(username, contestId).isPresent()) {
             throw new AppException("Já apostou neste concurso.", HttpStatus.CONFLICT);
         }

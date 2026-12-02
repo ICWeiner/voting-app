@@ -1,0 +1,52 @@
+# Current state (updated 2026-12-02)
+
+## Working end to end
+- Register / login / logout, with abuse protections (see ADR-0004)
+- Contest + team CRUD (create/edit/delete forms, list on home page)
+- Betting on the prize ladder, one bet per user per contest
+- Admin publishes the result; users see Acertaste/Erraste; betting closes
+- Auto-discovery of episodes via RTP EPG scraper (daily 06:00)
+- CI: backend + frontend jobs on PR/push to `dev`/`main`
+- Tests: backend 23 (pure unit, no DB needed), frontend 14 (Vitest)
+
+## Known gaps / dead UI (deliberately parked)
+- **Layout sidebar** — 7 of 9 links are dead placeholders (`Histórico Apostas`,
+  `Apostas Comunidade`, `Ranking`, `Estatísticas`, `Perfil`, `Notificações`,
+  `Definições`, `FAQ`); only "Concursos" conceptually maps to the home page.
+  None of these features have backend endpoints.
+- **Layout top bar** — search box does nothing; ❓🔔⚙️👤 icons are dead spans.
+- **HomePage "Estatísticas" card** — hardcoded fake numbers.
+- **Styling debt** — `index.css` is leftover Vite template CSS fighting
+  Bootstrap; `NavBar` uses inline styles; no dark mode (Bootstrap 5.3
+  `data-bs-theme` is the planned approach, see state below).
+- Two navbars exist (App-level `NavBar` + `Layout` top bar) — planned merge.
+- Delete/edit confirmations are `window.confirm`/`alert` (acknowledged TODOs).
+- No community view of bets (how many users picked each value) — the data
+  exists, only presentation is missing.
+
+## Parked ideas (rough priority)
+1. **Community tally** per prize value on the detail page (cheap, data exists).
+2. **Dark mode + general UI pass** (Bootstrap color modes, remove template CSS,
+   merge navbars, restyle Layout).
+3. **Result scraping** from RTP instead of manual publish (scraper infra exists).
+4. History / ranking / stats pages (needs new endpoints).
+
+## Environment quirks (this machine)
+- Fedora 45 ships **JDK 25 only** — fine, it compiles the Java 21 target
+  (plain `java-25-openjdk` is a JRE without javac; the `-devel` package is
+  required).
+- Docker is not installed; **Podman** runs the Postgres container instead
+  (`podman run ... docker.io/library/postgres:16`, container `my_postgres`,
+  same credentials as `.env`). Compose (incl. pgAdmin) is unavailable without
+  installing `podman-compose`.
+- DB seed for local testing: user `diogo` / `secret123` (ADMIN), contest 1
+  resolved at 3000 €, contest 2 open.
+
+## Gotchas learned the hard way
+- `psql -c "a; b; c"` runs as **one transaction** — an error in the last
+  statement rolls back the earlier ones (this silently undid a migration once).
+  Run migrations as separate `psql -c` calls.
+- `pkill -f "pattern"` matches your own shell command line — use a bracket
+  trick like `pkill -f "ApostasApplica[t]ion"`.
+- JDK 23+ ignores classpath annotation processors; the pom declares them
+  explicitly (ADR-0005) — keep that config when touching the build.
