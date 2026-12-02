@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 vi.mock('../helpers/axios_helper', () => ({
   request: vi.fn(),
+  getAuthUser: vi.fn(() => null),
 }));
 
 // Layout pulls in the joker logo asset; keep tests focused on the detail page.
@@ -11,7 +12,7 @@ vi.mock('../pages/Layout', () => ({
   default: ({ children }) => <div data-testid="layout">{children}</div>,
 }));
 
-import { request } from '../helpers/axios_helper';
+import { getAuthUser, request } from '../helpers/axios_helper';
 import ContestContestantDetail from './ContestContestantDetail';
 
 const contestFixture = {
@@ -57,6 +58,8 @@ describe('ContestContestantDetail', () => {
       }
       return { status: 200, data: {} };
     });
+    getAuthUser.mockReset();
+    getAuthUser.mockImplementation(() => ({ username: 'diogo', role: 'USER' }));
   });
 
   it('renders the contest and both contestants with their vote counts', async () => {
@@ -120,5 +123,48 @@ describe('ContestContestantDetail', () => {
     });
     expect(screen.queryByRole('button', { name: 'Votar' })).not.toBeInTheDocument();
     expect(screen.queryByText('Já votou neste concurso')).toBeInTheDocument();
+  });
+
+  it('shows the winner and my outcome once the result is published', async () => {
+    const finished = {
+      ...contestFixture,
+      winnerContestantId: 10, // Ana won
+    };
+    request.mockImplementation(async (method, url) => {
+      if (method === 'get' && url === '/contests/1') {
+        return { status: 200, data: finished };
+      }
+      if (method === 'get' && url.startsWith('/vote/my')) {
+        return { status: 200, data: { contestId: 1, contestantId: 10, date: '2026-12-01' } };
+      }
+      return { status: 200, data: {} };
+    });
+
+    renderDetail();
+
+    await waitFor(() => {
+      expect(screen.getByText(/🏆 Vencedor/)).toBeInTheDocument();
+    });
+    expect(screen.getByText('Acertaste! ✔')).toBeInTheDocument();
+    expect(screen.getByText('Erraste ✘')).toBeInTheDocument();
+    // voting is closed once the result is out
+    expect(screen.queryByRole('button', { name: 'Votar' })).not.toBeInTheDocument();
+  });
+
+  it('lets an admin publish the result', async () => {
+    getAuthUser.mockImplementation(() => ({ username: 'diogo', role: 'ADMIN' }));
+
+    renderDetail();
+
+    let markWinnerButtons;
+    await waitFor(() => {
+      markWinnerButtons = screen.getAllByRole('button', { name: 'Marcar como vencedor' });
+    });
+    expect(markWinnerButtons.length).toBe(2);
+
+    markWinnerButtons[0].click();
+    await waitFor(() => {
+      expect(request).toHaveBeenCalledWith('put', '/contests/result/1', { contestantId: 10 });
+    });
   });
 });

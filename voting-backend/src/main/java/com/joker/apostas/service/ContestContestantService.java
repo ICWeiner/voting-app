@@ -122,6 +122,22 @@ public class ContestContestantService {
     }
 
 
+    /**
+     * Publishes the final result of a contest: which contestant won.
+     * Once set, users can see whether their vote was right or wrong.
+     */
+    public Contest setResult(Long contestId, Long contestantId) {
+        Contest contest = contestRepository.findById(contestId)
+                .orElseThrow(() -> new AppException("Concurso não encontrado.", HttpStatus.NOT_FOUND));
+
+        if (!contestContestantRepository.existsById(new ContestContestantId(contestId, contestantId))) {
+            throw new AppException("Esse concorrente não faz parte deste concurso.", HttpStatus.NOT_FOUND);
+        }
+
+        contest.setWinnerContestantId(contestantId);
+        return contestRepository.save(contest);
+    }
+
     //Update
 
     public Contest updateContest(Long id, CreateContestDto dto) {

@@ -3,6 +3,7 @@ package com.joker.apostas.config;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -15,6 +16,7 @@ import com.joker.apostas.service.UserService;
 
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity
 public class SecurityConfig {
 
     private final UserAuthenticationEntryPoint userAuthenticationEntryPoint;
@@ -58,6 +60,8 @@ public class SecurityConfig {
                 // contests/contestants are readable without an account;
                 // creating, editing and deleting still requires authentication
                 .requestMatchers(HttpMethod.GET, "/contests/**", "/contestants/**").permitAll()
+                // only admins can publish the final result of a contest
+                .requestMatchers(HttpMethod.PUT, "/contests/result/**").hasRole("ADMIN")
                 .requestMatchers("/vote/**").hasAnyRole("USER", "ADMIN")
                 .anyRequest().authenticated()
             )

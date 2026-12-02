@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import Layout from "../pages/Layout";
-import { request } from "../helpers/axios_helper";
+import { request, getAuthUser } from "../helpers/axios_helper";
 
 export default function ContestContestantDetail() {
   const { id } = useParams(); // contest id
@@ -10,6 +10,9 @@ export default function ContestContestantDetail() {
   const [loading, setLoading] = useState(true);
   const [myVote, setMyVote] = useState(null); // contestantId the current user voted for
   const [voting, setVoting] = useState(false);
+
+  const authUser = getAuthUser();
+  const isAdmin = authUser?.role === "ADMIN";
 
   const fetchContest = async () => {
     try {
@@ -24,12 +27,15 @@ export default function ContestContestantDetail() {
   };
 
   const fetchMyVote = async () => {
+    if (!authUser) {
+      setMyVote(null);
+      return;
+    }
     try {
       const res = await request("get", `/vote/my?contestId=${id}`);
       // 204 No Content means the user has not voted yet
       setMyVote(res.status === 204 ? null : res.data?.contestantId ?? null);
     } catch {
-      // Not logged in (or vote endpoints unreachable) -> voting is simply disabled
       setMyVote(null);
     }
   };
@@ -52,6 +58,17 @@ export default function ContestContestantDetail() {
       alert(err.response?.data?.message || "Falha ao registar o voto.");
     } finally {
       setVoting(false);
+    }
+  };
+
+  const handleSetResult = async (contestantId, contestantName) => {
+    if (!window.confirm(`Marcar "${contestantName}" como vencedor deste concurso?`)) return;
+    try {
+      await request("put", `/contests/result/${id}`, { contestantId });
+      await fetchContest();
+    } catch (err) {
+      console.error(err);
+      alert(err.response?.data?.message || "Falha ao definir o resultado.");
     }
   };
 
@@ -87,7 +104,7 @@ export default function ContestContestantDetail() {
     );
   }
 
-  const { title, description, startDateTime, endDateTime, prize, contestContestants } = contest;
+  const { title, description, startDateTime, endDateTime, prize, contestContestants, winnerContestantId } = contest;
 
   const formatDateTime = (date) => {
     const d = new Date(date);
@@ -96,15 +113,22 @@ export default function ContestContestantDetail() {
 
   const main = contestContestants?.find(c => !c.isSuperJoker);
   const superJoker = contestContestants?.find(c => c.isSuperJoker);
+  const resultPublished = winnerContestantId != null;
 
   const renderContestantCard = (cc, headerLabel) => {
     if (!cc) return null;
     const contestantId = cc.contestant?.id;
+    const isWinner = resultPublished && contestantId === winnerContestantId;
     const isMyVote = myVote === contestantId;
+    const isMyVoteCorrect = isMyVote && isWinner;
+
     return (
       <div className="col-md-6 mb-4">
-        <div className="card shadow-sm border-warning">
-          <div className="card-header bg-custom text-white fw-bold">{headerLabel}</div>
+        <div className={`card shadow-sm ${isWinner ? "border-success" : "border-warning"}`}>
+          <div className="card-header bg-custom text-white fw-bold d-flex justify-content-between align-items-center">
+            <span>{headerLabel}</span>
+            {isWinner && <span className="badge bg-warning text-dark">🏆 Vencedor</span>}
+          </div>
           <div className="card-body bg-light text-custom">
             <p><strong>Nome:</strong> {cc.contestant?.name}</p>
             <p><strong>Profissão:</strong> {cc.contestant?.profession || "---"}</p>
@@ -113,17 +137,36 @@ export default function ContestContestantDetail() {
             <p><strong>Notas:</strong> {cc.contestant?.notes || "---"}</p>
             <p><strong>Votos:</strong> {cc.voteCount ?? 0}</p>
 
-            {myVote !== null ? (
+            {/* outcome for the logged-in user, once the result is published */}
+            {resultPublished && myVote !== null && (
+              <span className={`badge ${isMyVoteCorrect ? "bg-success" : "bg-danger"}`}>
+                {isMyVoteCorrect ? "Acertaste! ✔" : "Erraste ✘"}
+              </span>
+            )}
+
+            {/* voting (only before the result is out) */}
+            {!resultPublished && myVote !== null && (
               <span className={isMyVote ? "badge bg-success" : "badge bg-secondary"}>
                 {isMyVote ? "O meu voto" : "Já votou neste concurso"}
               </span>
-            ) : (
+            )}
+            {!resultPublished && myVote === null && (
               <button
                 className="btn btn-warning text-custom"
                 disabled={voting}
                 onClick={() => handleVote(contestantId)}
               >
                 {voting ? "A registar..." : "Votar"}
+              </button>
+            )}
+
+            {/* admin can publish the result */}
+            {isAdmin && !resultPublished && (
+              <button
+                className="btn btn-sm btn-outline-success ms-2"
+                onClick={() => handleSetResult(contestantId, cc.contestant?.name)}
+              >
+                Marcar como vencedor
               </button>
             )}
           </div>
@@ -146,6 +189,9 @@ export default function ContestContestantDetail() {
             <p><strong>Início:</strong> {startDateTime ? formatDateTime(startDateTime) : "---"}</p>
             <p><strong>Fim:</strong> {endDateTime ? formatDateTime(endDateTime) : "---"}</p>
             <p><strong>Prémio:</strong> {prize != null ? `${prize} €` : "---"}</p>
+            {resultPublished && (
+              <p><strong>Resultado:</strong> <span className="text-success">publicado</span></p>
+            )}
           </div>
         </div>
 

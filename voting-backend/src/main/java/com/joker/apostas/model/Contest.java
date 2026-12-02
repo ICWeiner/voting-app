@@ -30,6 +30,10 @@ public class Contest {
     @Column(name = "prize")
     private Integer prize;
 
+    /** The contestant that won this contest, set by an admin once the episode aired. */
+    @Column(name = "winnercontestantid")
+    private Long winnerContestantId;
+
     @OneToMany(mappedBy = "contest", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonManagedReference("contest-contestants")
     private List<ContestContestant> contestContestants;
@@ -52,6 +56,7 @@ public class Contest {
     public LocalDateTime getStartDateTime() { return startDateTime; }
     public LocalDateTime getEndDateTime() { return endDateTime; }
     public Integer getPrize() { return prize; }
+    public Long getWinnerContestantId() { return winnerContestantId; }
     public List<ContestContestant> getContestContestants() {return contestContestants; }
 
     // Setters
@@ -61,5 +66,6 @@ public class Contest {
     public void setStartDateTime(LocalDateTime startDateTime) { this.startDateTime = startDateTime; }
     public void setEndDateTime(LocalDateTime endDateTime) { this.endDateTime = endDateTime; }
     public void setPrize(Integer prize) { this.prize = prize; }
+    public void setWinnerContestantId(Long winnerContestantId) { this.winnerContestantId = winnerContestantId; }
     public void setContestContestants(List<ContestContestant> contestContestants) {this.contestContestants = contestContestants; }
 }
