@@ -1,9 +1,15 @@
 # voting-app
 
-A personal app for tracking episodes of RTP's *Joker* TV show and voting on its
-contestants. Contests (show episodes) can be created manually or are picked up
-automatically from the RTP schedule, and registered users vote once per contest
-for the contestant they think will win.
+A personal app for tracking episodes of RTP's *Joker* TV show. Contests (show
+episodes) can be created manually or are picked up automatically from the
+RTP schedule, and registered users bet on the final prize value the
+contestants' team will win. Once an admin publishes the actual result,
+everyone sees whether their bet was right.
+
+> **Working on this repo (humans and AI agents alike)?** Start with
+> [`AGENTS.md`](AGENTS.md) and the project context in
+> [`docs/context/`](docs/context/) — domain model, conventions, the decision
+> log, and the current list of known gaps.
 
 ## Stack
 

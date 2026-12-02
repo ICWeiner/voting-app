@@ -117,6 +117,20 @@ class VoteServiceTest {
     }
 
     @Test
+    void submitVoteRejectsBetAfterTheResultIsPublished() {
+        contest.setPrize(3000); // result already published
+        when(contestRepository.findById(CONTEST_ID)).thenReturn(Optional.of(contest));
+
+        assertThatThrownBy(() -> voteService.submitVote(USERNAME, CONTEST_ID, 50000))
+                .isInstanceOf(AppException.class)
+                .hasMessageContaining("encerradas")
+                .extracting("status")
+                .isEqualTo(HttpStatus.CONFLICT);
+
+        verify(voteRepository, never()).save(any());
+    }
+
+    @Test
     void getUserVoteDelegatesToRepository() {
         Vote existing = new Vote(USERNAME, contest, 50000, LocalDate.now());
         when(voteRepository.findByUsernameAndContestId(USERNAME, CONTEST_ID))
