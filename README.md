@@ -65,9 +65,11 @@ cd voting-backend
 ./mvnw spring-boot:run
 ```
 
-The API listens on http://localhost:8000. On first start Hibernate creates the
-schema automatically (`spring.jpa.hibernate.ddl-auto=update`; override with the
-`DDL_AUTO` env var, e.g. `validate` for production-like setups).
+The API listens on http://localhost:8000. **Flyway** owns the schema
+(ADR-0011): on startup it applies `db/migration/V*.sql` in order — existing
+databases are baselined at V1, fresh ones build from it — and Hibernate only
+*validates* the result (`ddl-auto=validate`, overridable via `DDL_AUTO`).
+Schema changes are new versioned SQL files, never live database edits.
 
 ### 3. Frontend
 
