@@ -18,8 +18,7 @@ const CreateContestContestantForm = () => {
     title: "",
     description: "",
     startDateTime: getTodayAt21(), // default to today 21:00
-    endDateTime: "",
-    prize: ""
+    endDateTime: ""
   });
 
   const [contestant1, setContestant1] = useState({
@@ -61,7 +60,7 @@ const CreateContestContestantForm = () => {
     e.preventDefault();
     try {
       const contestRes = await request("post", "/contests/create",
-        { ...contest, prize: contest.prize !== "" ? Number(contest.prize) : null });
+        { ...contest });
       const contestId = contestRes.data.id;
 
       const contestant1Res = await request("post", "/contestants/create",
@@ -77,7 +76,7 @@ const CreateContestContestantForm = () => {
         { contestId, contestantId: contestant2Res.data.id, isSuperJoker: true });
 
       console.log("Contest and contestants created successfully!"); //TODO improve error and success messages
-      setContest({ title: "", description: "", startDateTime: "", endDateTime: "", prize: "" });
+      setContest({ title: "", description: "", startDateTime: "", endDateTime: "" });
       setContestant1({ name: "", profession: "", age: "", studies: "", notes: "" });
       setContestant2({ name: "", profession: "", age: "", studies: "", notes: "" });
       setAllowCustomEndDate(false);
@@ -97,7 +96,7 @@ const CreateContestContestantForm = () => {
           {/* Contest Info */}
           <div className="card shadow-sm mb-4 border-warning">
             <div className="card-header bg-custom text-white fw-bold">Informação do Concurso</div>
-            <div className="card-body bg-light text-custom">
+            <div className="card-body bg-body-tertiary text-custom">
               <div className="mb-3">
                 <label className="form-label">Título</label>
                 <input type="text" name="title" className="form-control" value={contest.title} onChange={handleContestChange} />
@@ -120,25 +119,6 @@ const CreateContestContestantForm = () => {
                   </div>
                 </div>
               </div>
-              <div className="mb-3 col-md-4">
-                <label className="form-label">Prémio (€)</label>
-                <select
-                  name="prize"
-                  className="form-select"
-                  value={contest.prize}
-                  onChange={handleContestChange}
-                >
-                  <option value="">Selecione o prémio</option>
-                  <option value={0}>0 €</option>
-                  <option value={200}>200 €</option>
-                  <option value={500}>500 €</option>
-                  <option value={1000}>1.000 €</option>
-                  <option value={3000}>3.000 €</option>
-                  <option value={10000}>10.000 €</option>
-                  <option value={50000}>50.000 €</option>
-                </select>
-                <small className="text-muted">Se não selecionar, o prémio será considerado desconhecido.</small>
-              </div>
             </div>
           </div>
 
@@ -147,7 +127,7 @@ const CreateContestContestantForm = () => {
             <div className="col-md-6">
               <div className="card shadow-sm border-warning">
                 <div className="card-header bg-custom text-white fw-bold">Concorrente 1 (Principal)</div>
-                <div className="card-body bg-light text-custom">
+                <div className="card-body bg-body-tertiary text-custom">
                   <div className="mb-2"><label className="form-label">Nome</label><input type="text" name="name" className="form-control" value={contestant1.name} onChange={handleContestant1Change} /></div>
                   <div className="mb-2"><label className="form-label">Profissão</label><input type="text" name="profession" className="form-control" value={contestant1.profession} onChange={handleContestant1Change} /></div>
                   <div className="mb-2"><label className="form-label">Idade</label><input type="number" name="age" min={18} className="form-control" value={contestant1.age} onChange={handleContestant1Change} /></div>
@@ -172,7 +152,7 @@ const CreateContestContestantForm = () => {
             <div className="col-md-6">
               <div className="card shadow-sm border-warning">
                 <div className="card-header bg-custom text-white fw-bold">Concorrente 2 (Super Joker)</div>
-                <div className="card-body bg-light text-custom">
+                <div className="card-body bg-body-tertiary text-custom">
                   <div className="mb-2"><label className="form-label">Nome</label><input type="text" name="name" className="form-control" value={contestant2.name} onChange={handleContestant2Change} /></div>
                   <div className="mb-2"><label className="form-label">Profissão</label><input type="text" name="profession" className="form-control" value={contestant2.profession} onChange={handleContestant2Change} /></div>
                   <div className="mb-2"><label className="form-label">Idade</label><input type="number" name="age" min={18} className="form-control" value={contestant2.age} onChange={handleContestant2Change} /></div>

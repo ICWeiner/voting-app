@@ -1,9 +1,15 @@
 # voting-app
 
-A personal app for tracking episodes of RTP's *Joker* TV show and voting on its
-contestants. Contests (show episodes) can be created manually or are picked up
-automatically from the RTP schedule, and registered users vote once per contest
-for the contestant they think will win.
+A personal app for tracking episodes of RTP's *Joker* TV show. Contests (show
+episodes) can be created manually or are picked up automatically from the
+RTP schedule, and registered users bet on the final prize value the
+contestants' team will win. Once an admin publishes the actual result,
+everyone sees whether their bet was right.
+
+> **Working on this repo (humans and AI agents alike)?** Start with
+> [`AGENTS.md`](AGENTS.md) and the project context in
+> [`docs/context/`](docs/context/) — domain model, conventions, the decision
+> log, and the current list of known gaps.
 
 ## Stack
 
@@ -93,25 +99,54 @@ To make the checks block merging, enable branch protection in
 - Branch target: `dev`
 - Require status checks to pass: **Backend tests** and **Frontend tests**
 
-## How voting works
+## How betting works
 
-- Each user may cast **one vote per contest** (enforced both in the service
-  layer and by a DB unique constraint on `(username, contestId)`).
-- Votes are bound to a specific `(contest, contestant)` pair — the
-  `ContestContestant` join entity — and the running tally is kept on its
-  `voteCount` column.
-- The vote UI lives in the contest detail page; after voting you can see your
-  choice and the current counts for both contestants.
+- The two contestants in a contest (the main player and the Super Joker) are a
+  **team** playing the same episode — there is nothing to choose between them.
+- What users bet on is the **final prize value the team wins**, restricted to
+  the show's ladder: **0€, 200€, 500€, 1.000€, 3.000€, 10.000€, 50.000€**.
+- Each user may place **one bet per contest** (enforced in the service layer
+  and by a DB unique constraint on `(username, contestId)`).
+- The bet UI lives in the contest detail page ("Aposta no Resultado"); after
+  betting you see your value until the episode airs.
+- When the episode has aired, an **admin publishes the result** — the actual
+  final prize ("Publicar Resultado" section on the detail page). Everyone then
+  sees the result and, if they bet, whether they were right
+  ("Acertaste! ✔" / "Erraste ✘"). Betting closes automatically once the result
+  is published.
 - A daily scheduled job (`ContestScraperService`) checks RTP's EPG at 06:00 and
   creates a contest automatically when a *Joker* episode airs that day.
+
+### Promoting an admin
+
+Accounts register as plain users and can only browse contests and place
+bets. To make yourself admin (managing contests, publishing results):
+
+```bash
+podman exec -it my_postgres psql -U apostas -d joker \
+  -c "UPDATE users SET role='ADMIN' WHERE username='diogo';"
+```
+
+(With Docker use `docker exec` instead. Log in again afterwards so the
+frontend picks up your role.)
+
+## Auth abuse protections
+
+- **Login:** 5 failed attempts for the same identifier+IP lock it out for
+  15 minutes (HTTP 429); a successful login clears the counter.
+- **Registration:** max 3 accounts per IP per hour; usernames are 3-32 chars
+  (`a-z0-9_.-`), emails must be valid and unique, passwords at least 8 chars.
+- The `role` field was removed from the registration payload — everyone signs
+  up as `USER`; admins are promoted manually in the database.
 
 ## API overview
 
 | Endpoint | Auth | Description |
 |---|---|---|
-| `POST /auth/register`, `POST /auth/login` | public | create account / get JWT |
-| `GET /contests`, `GET /contests/{id}` | public | list / detail (includes vote counts) |
-| `POST /contests/create`, `PUT /contests/edit/{id}`, `DELETE /contests/delete/{id}` | user | contest CRUD |
-| analogous `/contestants/...` and `/contest-contestants/...` routes | user | contestant CRUD |
-| `POST /vote` | user | cast a vote (`{ contestId, contestantId }`; username comes from the token) |
+| `POST /auth/register`, `POST /auth/login` | public | create account / get JWT (rate limited) |
+| `GET /contests`, `GET /contests/{id}` | public | list / detail (includes vote counts and winner) |
+| `POST /contests/create`, `PUT /contests/edit/{id}`, `DELETE /contests/delete/{id}` | admin | contest CRUD |
+| analogous `/contestants/...` and `/contest-contestants/...` routes | admin | contestant CRUD |
+| `PUT /contests/result/{id}` | admin | publish the final prize value (`{ prize }`) |
+| `POST /vote` | user | place a bet (`{ contestId, prize }`; username comes from the token) |
 | `GET /vote/my?contestId=…` | user | your vote in a contest (204 if none) |

@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import Layout from "./Layout";
-import { request } from "../helpers/axios_helper";
+import { request, getAuthUser } from "../helpers/axios_helper";
 
 export default function HomePage() {
   const [contests, setContests] = useState([]);
   const navigate = useNavigate();
+  const isAdmin = getAuthUser()?.role === "ADMIN";
 
   useEffect(() => {
     request("get", "/contests")
@@ -47,13 +48,15 @@ export default function HomePage() {
       <div className="flex-grow-1 m-3 text-center text-custom">
         <h3>Concursos</h3>
         <div className="table-responsive">
-          <button className="btn btn-sm btn-custom border-warning m-2 d-flex flex-row" onClick={() => handleCreate()}>Adicionar Concurso</button>
+          {isAdmin && (
+            <button className="btn btn-sm btn-custom border-warning m-2 d-flex flex-row" onClick={() => handleCreate()}>Adicionar Concurso</button>
+          )}
           <table className="table mt-3 mb-0">
             <thead>
               <tr>
                 <th className="bg-custom text-white">Título</th>
                 <th className="bg-custom text-white">Nome concorrentes</th>
-                <th className="bg-custom text-white">Prémio (€)</th>
+                <th className="bg-custom text-white">Resultado (€)</th>
                 <th className="bg-custom text-white">Data e hora</th>
                 <th className="bg-custom text-white">Ações</th>
               </tr>
@@ -63,7 +66,7 @@ export default function HomePage() {
                 <tr key={contest.id} className="border-warning">
                   <td className="text-custom border-warning">{contest.title}</td>
                   <td className="text-custom">{contest.contestContestants?.map(cc => cc.contestant?.name).join(", ")}</td>
-                  <td className="text-custom">{contest.prize} €</td>
+                  <td className="text-custom">{contest.prize != null ? contest.prize.toLocaleString('pt-PT') : "---"}</td>
                   <td className="text-custom">
                     {(() => {
                       const contestDate = new Date(contest.startDateTime);
@@ -81,17 +84,21 @@ export default function HomePage() {
                         contestDate.getMonth() === yesterday.getMonth() &&
                         contestDate.getFullYear() === yesterday.getFullYear();
 
-                      const time = contestDate.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+                      const time = contestDate.toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" });
 
                       if (isToday) return `Hoje, ${time}`;
                       if (isYesterday) return `Ontem, ${time}`;
-                      return `${contestDate.toLocaleDateString() + ", "} ${time}`;
+                      return `${contestDate.toLocaleDateString("pt-PT")} ${time}`;
                     })()}
                   </td>
                   <td>
                     <button className="btn btn-sm btn-custom me-2" onClick={() => handleView(contest.id)}>Ver mais</button>
-                    <button className="btn btn-sm btn-warning me-2 text-custom" onClick={() => handleEdit(contest.id)}>Editar</button>
-                    <button className="btn btn-sm btn-danger" onClick={() => handleDelete(contest.id)}>Eliminar</button>
+                    {isAdmin && (
+                      <>
+                        <button className="btn btn-sm btn-warning me-2 text-custom" onClick={() => handleEdit(contest.id)}>Editar</button>
+                        <button className="btn btn-sm btn-danger" onClick={() => handleDelete(contest.id)}>Eliminar</button>
+                      </>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -100,22 +107,13 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* Stats */}
+      {/* Stats (under development) */}
       <div className="col-12 col-lg-4">
         <div className="card bg-custom text-white text-center shadow-sm m-5">
           <div className="card-body">
             <h5>Estatísticas</h5>
-            <p><strong>As minhas estatísticas:</strong></p>
-            <div className="d-flex flex-column gap-2">
-              <button className="btn btn-outline-warning">2,5 acertos por semana</button>
-              <button className="btn btn-outline-warning">20 / 30 acertos no total</button>
-            </div>
-            <hr />
-            <p><strong>Estatísticas gerais:</strong></p>
-            <div className="d-flex flex-column gap-2">
-              <button className="btn btn-outline-warning">200€ resultado mais frequente</button>
-              <button className="btn btn-outline-warning">Mais alguma coisa</button>
-            </div>
+            <p className="mb-3">🚧 Em desenvolvimento — brevemente!</p>
+            <Link to="/soon/estatisticas" className="btn btn-outline-warning">Saber mais</Link>
           </div>
         </div>
       </div>

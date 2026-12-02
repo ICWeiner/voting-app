@@ -12,11 +12,16 @@ import org.springframework.web.bind.annotation.RestController;
 import com.joker.apostas.dto.CreateContestContestantDto;
 import com.joker.apostas.dto.CreateContestDto;
 import com.joker.apostas.dto.CreateContestantDto;
+import com.joker.apostas.dto.SetResultDto;
 import com.joker.apostas.model.Contest;
 import com.joker.apostas.model.ContestContestant;
 import com.joker.apostas.model.Contestant;
 import com.joker.apostas.model.id.ContestContestantId;
 import com.joker.apostas.service.ContestContestantService;
+
+import jakarta.validation.Valid;
+
+import org.springframework.security.access.prepost.PreAuthorize;
 
 @RestController
 @RequestMapping("")
@@ -77,7 +82,13 @@ public class ContestContestantController {
 
         //Update
 
-        @PutMapping("/contests/edit/{id}")
+        @PutMapping("/contests/result/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Contest setResult(@PathVariable Long id, @Valid @RequestBody SetResultDto dto) {
+        return contestContestantService.setResult(id, dto.getPrize());
+    }
+
+    @PutMapping("/contests/edit/{id}")
         public Contest updateContest(@PathVariable Long id, @RequestBody CreateContestDto dto) {
             return contestContestantService.updateContest(id, dto);
         }

@@ -1,10 +1,10 @@
 package com.joker.apostas.service;
 
 import com.joker.apostas.exception.AppException;
-import com.joker.apostas.model.ContestContestant;
+import com.joker.apostas.model.Contest;
+import com.joker.apostas.model.PrizeLadder;
 import com.joker.apostas.model.Vote;
-import com.joker.apostas.model.id.ContestContestantId;
-import com.joker.apostas.repository.ContestContestantRepository;
+import com.joker.apostas.repository.ContestRepository;
 import com.joker.apostas.repository.VoteRepository;
 
 import org.slf4j.Logger;
@@ -22,44 +22,42 @@ public class VoteService {
     private static final Logger log = LoggerFactory.getLogger(VoteService.class);
 
     private final VoteRepository voteRepository;
-    private final ContestContestantRepository contestContestantRepository;
+    private final ContestRepository contestRepository;
 
-    public VoteService(VoteRepository voteRepository, ContestContestantRepository contestContestantRepository) {
+    public VoteService(VoteRepository voteRepository, ContestRepository contestRepository) {
         this.voteRepository = voteRepository;
-        this.contestContestantRepository = contestContestantRepository;
+        this.contestRepository = contestRepository;
     }
 
     /**
-     * Casts a vote for one contestant of a contest on behalf of the given user.
-     *
-     * <p>The vote is bound to the (contest, contestant) pair through the
-     * {@link ContestContestant} join entity, and each user may vote at most
-     * once per contest. The aggregate tally is kept in sync on the join entity.</p>
+     * Records a user's bet on the final prize value that the contest's team
+     * will win. Each user may bet once per contest, on a single value of the
+     * {@link PrizeLadder}.
      */
     @Transactional
-    public Vote submitVote(String username, Long contestId, Long contestantId) {
-        ContestContestantId id = new ContestContestantId(contestId, contestantId);
-        ContestContestant contestContestant = contestContestantRepository.findById(id)
-                .orElseThrow(() -> new AppException(
-                        "Esse concorrente não faz parte deste concurso.",
-                        HttpStatus.NOT_FOUND));
+    public Vote submitVote(String username, Long contestId, Integer prize) {
+        Contest contest = contestRepository.findById(contestId)
+                .orElseThrow(() -> new AppException("Concurso não encontrado.", HttpStatus.NOT_FOUND));
 
-        if (voteRepository.findByUsernameAndContestId(username, contestId).isPresent()) {
-            throw new AppException("Já votou neste concurso.", HttpStatus.CONFLICT);
+        if (!PrizeLadder.isValid(prize)) {
+            throw new AppException("Valor de aposta inválido.", HttpStatus.BAD_REQUEST);
         }
 
-        Vote vote = voteRepository.save(new Vote(username, contestContestant.getContest(),
-                contestContestant.getContestant(), LocalDate.now()));
+        if (contest.getPrize() != null) {
+            // the result is already published: betting is closed, not just hidden in the UI
+            throw new AppException("As apostas neste concurso estão encerradas.", HttpStatus.CONFLICT);
+        }
 
-        contestContestant.setVoteCount(contestContestant.getVoteCount() + 1);
-        contestContestantRepository.save(contestContestant);
+        if (voteRepository.findByUsernameAndContestId(username, contestId).isPresent()) {
+            throw new AppException("Já apostou neste concurso.", HttpStatus.CONFLICT);
+        }
 
-        log.info("User '{}' voted for contestant '{}' in contest '{}'",
-                username, contestantId, contestId);
+        Vote vote = voteRepository.save(new Vote(username, contest, prize, LocalDate.now()));
+        log.info("User '{}' bet {} EUR on contest '{}'", username, prize, contestId);
         return vote;
     }
 
-    /** Returns the vote the given user has cast in a contest, if any. */
+    /** Returns the bet the given user has placed on a contest, if any. */
     public Optional<Vote> getUserVote(String username, Long contestId) {
         return voteRepository.findByUsernameAndContestId(username, contestId);
     }

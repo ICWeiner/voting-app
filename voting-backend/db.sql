@@ -48,6 +48,7 @@ CREATE TABLE Contest (
     description TEXT,
     startDateTime TIMESTAMP,
     endDateTime TIMESTAMP,
+    -- NULL until an admin publishes the result of the episode
     prize INT
 );
 
@@ -55,7 +56,6 @@ CREATE TABLE ContestContestant (
     contestId INT NOT NULL REFERENCES Contest(contestId),
     contestantId INT NOT NULL REFERENCES Contestant(contestantId),
     isSuperJoker BOOLEAN NOT NULL,
-    voteCount INT NOT NULL DEFAULT 0,
     PRIMARY KEY (contestId, contestantId)
 );
 
@@ -63,8 +63,9 @@ CREATE TABLE Vote (
     voteId SERIAL PRIMARY KEY,
     username VARCHAR(100) NOT NULL,
     contestId INT NOT NULL REFERENCES Contest(contestId),
-    contestantId INT NOT NULL REFERENCES Contestant(contestantId),
+    -- the prize value the user predicts the team will win (on the ladder)
+    prize INT NOT NULL,
     date DATE NOT NULL,
-    -- one vote per user per contest
+    -- one bet per user per contest
     CONSTRAINT uk_vote_username_contest UNIQUE (username, contestId)
 );

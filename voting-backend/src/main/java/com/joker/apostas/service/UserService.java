@@ -9,7 +9,6 @@ import com.joker.apostas.mapper.UserMapper;
 import com.joker.apostas.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -23,14 +22,9 @@ import java.util.Optional;
 @Service
 public class UserService implements UserDetailsService{
 
-    @Autowired
-    private UserRepository userRepository;
-
-    @Autowired
-    private PasswordEncoder passwordEncoder;
-
-    @Autowired
-    private UserMapper userMapper;
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final UserMapper userMapper;
 
     public UserDto login(CredentialsDto credentialsDto) {
         String identifier = credentialsDto.getIdentifier(); // either username or email
@@ -47,16 +41,17 @@ public class UserService implements UserDetailsService{
     }
 
     public UserDto register(SignUpDto signUpDto) {
-        Optional<User> optionalUser = userRepository.findByUsername(signUpDto.getUsername());
-
-        if (optionalUser.isPresent()) {
+        if (userRepository.findByUsername(signUpDto.getUsername()).isPresent()) {
             throw new AppException("Login already exists", HttpStatus.BAD_REQUEST);
         }
 
-        User user = userMapper.signUpToUser(signUpDto);
-        if (user.getRole() == null) {
-            user.setRole("USER"); // default role
+        if (userRepository.findByEmail(signUpDto.getEmail()).isPresent()) {
+            throw new AppException("Email already in use", HttpStatus.BAD_REQUEST);
         }
+
+        User user = userMapper.signUpToUser(signUpDto);
+        // never trust a client-supplied role: everyone registers as a plain user
+        user.setRole("USER");
         user.setPassword(passwordEncoder.encode(CharBuffer.wrap(signUpDto.getPassword())));
 
         User savedUser = userRepository.save(user);
@@ -68,11 +63,6 @@ public class UserService implements UserDetailsService{
     public User loadUserByUsername(String username) throws UsernameNotFoundException {
         return userRepository.findByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found: " + username));
-    }
-
-    public UserDto getUserDto(String username) {
-                User user = loadUserByUsername(username);
-        return new UserDto(user.getId(), user.getUsername(), user.getEmail(), user.getPassword(), user.getRole());
     }
 
 }

@@ -7,6 +7,7 @@ import com.joker.apostas.exception.AppException;
 import com.joker.apostas.model.Contest;
 import com.joker.apostas.model.ContestContestant;
 import com.joker.apostas.model.Contestant;
+import com.joker.apostas.model.PrizeLadder;
 import com.joker.apostas.model.id.ContestContestantId;
 import com.joker.apostas.repository.ContestContestantRepository;
 import com.joker.apostas.repository.ContestRepository;
@@ -55,7 +56,7 @@ public class ContestContestantService {
         contest.setDescription(dto.description);
         contest.setStartDateTime(dto.startDateTime);
         contest.setEndDateTime(dto.endDateTime);
-        contest.setPrize(dto.prize);
+        // prize stays null here: it is only set when the result is published
         return contestRepository.save(contest);
     }
 
@@ -109,7 +110,6 @@ public class ContestContestantService {
         if (!contestantRepository.existsById(id)) {
             throw new AppException("Concorrente não encontrado.", HttpStatus.NOT_FOUND);
         }
-        voteRepository.deleteByContestantId(id);
         contestantRepository.deleteById(id);
     }
 
@@ -117,10 +117,26 @@ public class ContestContestantService {
         if (!contestContestantRepository.existsById(id)) {
             throw new AppException("Esse par concurso/concorrente não existe.", HttpStatus.NOT_FOUND);
         }
-        voteRepository.deleteByContestIdAndContestantId(id.getContestId(), id.getContestantId());
         contestContestantRepository.deleteById(id);
     }
 
+
+    /**
+     * Publishes the final result of a contest: the prize value the team won.
+     * Once set, users can see whether their bet was right or wrong, and
+     * further bets are closed.
+     */
+    public Contest setResult(Long contestId, Integer prize) {
+        Contest contest = contestRepository.findById(contestId)
+                .orElseThrow(() -> new AppException("Concurso não encontrado.", HttpStatus.NOT_FOUND));
+
+        if (!PrizeLadder.isValid(prize)) {
+            throw new AppException("Valor de prémio inválido.", HttpStatus.BAD_REQUEST);
+        }
+
+        contest.setPrize(prize);
+        return contestRepository.save(contest);
+    }
 
     //Update
 
@@ -132,7 +148,6 @@ public class ContestContestantService {
         contest.setDescription(dto.description);
         contest.setStartDateTime(dto.startDateTime);
         contest.setEndDateTime(dto.endDateTime);
-        contest.setPrize(dto.prize);
 
         return contestRepository.save(contest);
     }

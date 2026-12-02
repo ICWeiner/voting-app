@@ -7,5 +7,4 @@ public class CreateContestDto {
     public String description;
     public LocalDateTime startDateTime;
     public LocalDateTime endDateTime;
-    public Integer prize;
 }

@@ -27,9 +27,6 @@ public class ContestContestant {
     @Column(name = "issuperjoker", nullable = false)
     private Boolean isSuperJoker;
 
-    @Column(name = "votecount", nullable = false)
-    private Integer voteCount = 0;
-
     public ContestContestant() {}
 
     public ContestContestant(Contest contest, Contestant contestant, Boolean isSuperJoker) {
@@ -44,11 +41,9 @@ public class ContestContestant {
     public Contest getContest() { return contest; }
     public Contestant getContestant() { return contestant; }
     public Boolean getIsSuperJoker() { return isSuperJoker; }
-    public Integer getVoteCount() { return voteCount; }
 
     public void setId(ContestContestantId id) { this.id = id; }
     public void setContest(Contest contest) { this.contest = contest; }
     public void setContestant(Contestant contestant) { this.contestant = contestant; }
     public void setIsSuperJoker(Boolean isSuperJoker) { this.isSuperJoker = isSuperJoker; }
-    public void setVoteCount(Integer voteCount) { this.voteCount = voteCount; }
 }

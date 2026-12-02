@@ -1,15 +1,24 @@
 import React, { useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { Link, useParams, useNavigate } from "react-router-dom";
 import Layout from "../pages/Layout";
-import { request } from "../helpers/axios_helper";
+import { request, getAuthUser } from "../helpers/axios_helper";
+
+const PRIZE_OPTIONS = [0, 200, 500, 1000, 3000, 10000, 50000];
+
+const formatPrize = (v) => `${Number(v).toLocaleString("pt-PT")} €`;
 
 export default function ContestContestantDetail() {
   const { id } = useParams(); // contest id
   const navigate = useNavigate();
   const [contest, setContest] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [myVote, setMyVote] = useState(null); // contestantId the current user voted for
-  const [voting, setVoting] = useState(false);
+  const [myBet, setMyBet] = useState(null); // prize value the current user bet on
+  const [selectedPrize, setSelectedPrize] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [adminPrize, setAdminPrize] = useState("");
+
+  const authUser = getAuthUser();
+  const isAdmin = authUser?.role === "ADMIN";
 
   const fetchContest = async () => {
     try {
@@ -23,35 +32,49 @@ export default function ContestContestantDetail() {
     }
   };
 
-  const fetchMyVote = async () => {
+  const fetchMyBet = async () => {
+    if (!authUser) {
+      setMyBet(null);
+      return;
+    }
     try {
       const res = await request("get", `/vote/my?contestId=${id}`);
-      // 204 No Content means the user has not voted yet
-      setMyVote(res.status === 204 ? null : res.data?.contestantId ?? null);
+      // 204 No Content means the user has not bet yet
+      setMyBet(res.status === 204 ? null : res.data?.prize ?? null);
     } catch {
-      // Not logged in (or vote endpoints unreachable) -> voting is simply disabled
-      setMyVote(null);
+      setMyBet(null);
     }
   };
 
   useEffect(() => {
     fetchContest();
-    fetchMyVote();
+    fetchMyBet();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  const handleVote = async (contestantId) => {
-    if (voting) return;
-    setVoting(true);
+  const handleVote = async () => {
+    if (selectedPrize == null || submitting) return;
+    setSubmitting(true);
     try {
-      await request("post", "/vote", { contestId: Number(id), contestantId });
-      setMyVote(contestantId);
-      await fetchContest(); // refresh vote counts
+      await request("post", "/vote", { contestId: Number(id), prize: selectedPrize });
+      setMyBet(selectedPrize);
     } catch (err) {
       console.error(err);
-      alert(err.response?.data?.message || "Falha ao registar o voto.");
+      alert(err.response?.data?.message || "Falha ao registar a aposta.");
     } finally {
-      setVoting(false);
+      setSubmitting(false);
+    }
+  };
+
+  const handleSetResult = async () => {
+    if (adminPrize === "") return;
+    if (!window.confirm(`Publicar ${formatPrize(adminPrize)} como resultado final?`)) return;
+    try {
+      await request("put", `/contests/result/${id}`, { prize: Number(adminPrize) });
+      await fetchContest();
+    } catch (err) {
+      console.error(err);
+      alert(err.response?.data?.message || "Falha ao publicar o resultado.");
     }
   };
 
@@ -91,43 +114,77 @@ export default function ContestContestantDetail() {
 
   const formatDateTime = (date) => {
     const d = new Date(date);
-    return d.toLocaleString([], { dateStyle: "short", timeStyle: "short" });
+    return d.toLocaleString("pt-PT", { dateStyle: "short", timeStyle: "short" });
   };
 
   const main = contestContestants?.find(c => !c.isSuperJoker);
   const superJoker = contestContestants?.find(c => c.isSuperJoker);
+  const resultPublished = prize != null;
 
   const renderContestantCard = (cc, headerLabel) => {
     if (!cc) return null;
-    const contestantId = cc.contestant?.id;
-    const isMyVote = myVote === contestantId;
     return (
       <div className="col-md-6 mb-4">
         <div className="card shadow-sm border-warning">
           <div className="card-header bg-custom text-white fw-bold">{headerLabel}</div>
-          <div className="card-body bg-light text-custom">
+          <div className="card-body bg-body-tertiary text-custom">
             <p><strong>Nome:</strong> {cc.contestant?.name}</p>
             <p><strong>Profissão:</strong> {cc.contestant?.profession || "---"}</p>
             <p><strong>Idade:</strong> {cc.contestant?.age || "---"}</p>
             <p><strong>Estudos:</strong> {cc.contestant?.studies || "---"}</p>
             <p><strong>Notas:</strong> {cc.contestant?.notes || "---"}</p>
-            <p><strong>Votos:</strong> {cc.voteCount ?? 0}</p>
-
-            {myVote !== null ? (
-              <span className={isMyVote ? "badge bg-success" : "badge bg-secondary"}>
-                {isMyVote ? "O meu voto" : "Já votou neste concurso"}
-              </span>
-            ) : (
-              <button
-                className="btn btn-warning text-custom"
-                disabled={voting}
-                onClick={() => handleVote(contestantId)}
-              >
-                {voting ? "A registar..." : "Votar"}
-              </button>
-            )}
           </div>
         </div>
+      </div>
+    );
+  };
+
+  const renderBetSection = () => {
+    if (resultPublished) {
+      return (
+        <div>
+          <p className="mb-2"><strong>Resultado final:</strong> {formatPrize(prize)}</p>
+          {myBet != null && (
+            <p className="mb-2"><strong>A sua aposta:</strong> {formatPrize(myBet)}</p>
+          )}
+          {myBet != null && (
+            <span className={`badge ${myBet === prize ? "bg-success" : "bg-danger"}`}>
+              {myBet === prize ? "Acertaste! ✔" : "Erraste ✘"}
+            </span>
+          )}
+          {!authUser && (
+            <p className="mb-0"><Link to="/auth">Entre</Link> para ver como correu a sua aposta.</p>
+          )}
+        </div>
+      );
+    }
+
+    if (myBet != null) {
+      return <p className="mb-0"><strong>A sua aposta:</strong> {formatPrize(myBet)}</p>;
+    }
+
+    if (!authUser) {
+      return <p className="mb-0"><Link to="/auth">Entre ou registe-se</Link> para apostar neste concurso.</p>;
+    }
+
+    return (
+      <div>
+        <p className="text-muted mb-2">Qual vai ser o valor final do prémio?</p>
+        <div className="d-flex flex-wrap gap-2 mb-3">
+          {PRIZE_OPTIONS.map((value) => (
+            <button
+              key={value}
+              type="button"
+              className={`btn btn-sm ${selectedPrize === value ? "btn-custom" : "btn-outline-secondary"}`}
+              onClick={() => setSelectedPrize(value)}
+            >
+              {formatPrize(value)}
+            </button>
+          ))}
+        </div>
+        <button className="btn btn-warning text-custom" disabled={selectedPrize == null || submitting} onClick={handleVote}>
+          {submitting ? "A registar..." : "Apostar"}
+        </button>
       </div>
     );
   };
@@ -140,25 +197,66 @@ export default function ContestContestantDetail() {
         {/* Contest info */}
         <div className="card shadow-sm border-warning mb-4">
           <div className="card-header bg-custom text-white fw-bold">Informação do Concurso</div>
-          <div className="card-body bg-light text-custom">
+          <div className="card-body bg-body-tertiary text-custom">
             <p><strong>Título:</strong> {title}</p>
             <p><strong>Descrição:</strong> {description}</p>
             <p><strong>Início:</strong> {startDateTime ? formatDateTime(startDateTime) : "---"}</p>
             <p><strong>Fim:</strong> {endDateTime ? formatDateTime(endDateTime) : "---"}</p>
-            <p><strong>Prémio:</strong> {prize != null ? `${prize} €` : "---"}</p>
+            <p>
+              <strong>Resultado:</strong>{" "}
+              {resultPublished
+                ? <span className="text-success">{formatPrize(prize)}</span>
+                : <span className="text-muted">aguarda emissão</span>}
+            </p>
           </div>
         </div>
 
-        {/* Contestants */}
+        {/* Team */}
         <div className="row">
           {renderContestantCard(main, "Concorrente Principal")}
           {renderContestantCard(superJoker, "Concorrente Super Joker")}
         </div>
 
+        {/* Betting */}
+        <div className="card shadow-sm border-warning mb-4">
+          <div className="card-header bg-custom text-white fw-bold">Aposta no Resultado</div>
+          <div className="card-body bg-body-tertiary text-custom">
+            {renderBetSection()}
+          </div>
+        </div>
+
+        {/* Admin: publish the final result */}
+        {isAdmin && !resultPublished && (
+          <div className="card shadow-sm border-success mb-4">
+            <div className="card-header bg-custom text-white fw-bold">Publicar Resultado (admin)</div>
+            <div className="card-body bg-body-tertiary text-custom d-flex flex-wrap gap-2 align-items-center">
+              <label className="form-label mb-0 me-1" htmlFor="admin-prize-select">Valor final do prémio:</label>
+              <select
+                id="admin-prize-select"
+                className="form-select w-auto"
+                value={adminPrize}
+                onChange={(e) => setAdminPrize(e.target.value)}
+              >
+                <option value="">Selecione o valor</option>
+                {PRIZE_OPTIONS.map((value) => (
+                  <option key={value} value={value}>{formatPrize(value)}</option>
+                ))}
+              </select>
+              <button className="btn btn-sm btn-outline-success" disabled={adminPrize === ""} onClick={handleSetResult}>
+                Publicar resultado
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Actions */}
         <div className="text-center mt-4">
-          <button className="btn btn-warning me-2 text-custom" onClick={() => navigate(`/contest-contestants/edit/${id}`)}>Editar</button>
-          <button className="btn btn-danger me-2" onClick={handleDelete}>Eliminar</button>
+          {isAdmin && (
+            <>
+              <button className="btn btn-warning me-2 text-custom" onClick={() => navigate(`/contest-contestants/edit/${id}`)}>Editar</button>
+              <button className="btn btn-danger me-2" onClick={handleDelete}>Eliminar</button>
+            </>
+          )}
           <button className="btn btn-custom" onClick={() => navigate("/")}>Voltar</button>
         </div>
       </div>

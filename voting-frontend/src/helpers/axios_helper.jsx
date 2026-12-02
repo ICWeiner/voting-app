@@ -6,11 +6,33 @@ export const getAuthToken = () => {
 };
 
 export const setAuthHeader = (token) => {
-    if (token !== null) {
+    if (token !== null && token !== undefined) {
       window.localStorage.setItem("auth_token", token);
     } else {
       window.localStorage.removeItem("auth_token");
     }
+};
+
+export const getAuthUser = () => {
+    const username = window.localStorage.getItem('auth_username');
+    const role = window.localStorage.getItem('auth_role');
+    if (!username) return null;
+    return { username, role: role || 'USER' };
+};
+
+export const setAuthUser = (user) => {
+    if (user) {
+      window.localStorage.setItem("auth_username", user.username);
+      window.localStorage.setItem("auth_role", user.role || "USER");
+    } else {
+      window.localStorage.removeItem("auth_username");
+      window.localStorage.removeItem("auth_role");
+    }
+};
+
+export const logout = () => {
+    setAuthHeader(null);
+    setAuthUser(null);
 };
 
 axios.defaults.baseURL = 'http://localhost:8000';

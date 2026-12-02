@@ -15,6 +15,6 @@ public class VoteDto {
 
     private Long id;
     private Long contestId;
-    private Long contestantId;
+    private Integer prize;
     private LocalDate date;
 }
