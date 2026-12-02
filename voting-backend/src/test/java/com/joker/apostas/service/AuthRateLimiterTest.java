@@ -37,55 +37,80 @@ class AuthRateLimiterTest {
     }
 
     @Test
-    void loginIsAllowedUntilTheFifthFailure() {
+    void loginIsAllowedUntilTheFifthFailurePerIp() {
+        String ipKey = "diogo|1.2.3.4";
+        String identKey = "diogo";
         for (int i = 0; i < 4; i++) {
-            limiter.recordLoginFailure("diogo|1.2.3.4");
-            assertThatCode(() -> limiter.assertLoginAllowed("diogo|1.2.3.4"))
+            limiter.recordLoginFailure(ipKey, identKey);
+            assertThatCode(() -> limiter.assertLoginAllowed(ipKey, identKey))
                     .doesNotThrowAnyException();
         }
 
-        limiter.recordLoginFailure("diogo|1.2.3.4");
-        assertThatThrownBy(() -> limiter.assertLoginAllowed("diogo|1.2.3.4"))
+        limiter.recordLoginFailure(ipKey, identKey);
+        assertThatThrownBy(() -> limiter.assertLoginAllowed(ipKey, identKey))
                 .isInstanceOf(AppException.class)
                 .extracting("status")
                 .isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
     }
 
     @Test
-    void successfulLoginClearsTheFailureCount() {
-        for (int i = 0; i < 5; i++) {
-            limiter.recordLoginFailure("diogo|1.2.3.4");
+    void rotatingTheIpDoesNotDefeatTheIdentifierLimit() {
+        // the per-identifier budget is the defense against IP/key rotation
+        // (e.g. a spoofed proxy header): 10 failures lock the identifier out
+        // even though every attempt comes from a different "IP"
+        for (int i = 0; i < 10; i++) {
+            limiter.recordLoginFailure("diogo|" + i + ".2.3.4", "diogo");
         }
-        assertThatThrownBy(() -> limiter.assertLoginAllowed("diogo|1.2.3.4"))
+
+        assertThatThrownBy(() -> limiter.assertLoginAllowed("diogo|11.2.3.4", "diogo"))
+                .isInstanceOf(AppException.class)
+                .extracting("status")
+                .isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+
+        // a different identifier from a fresh IP is unaffected
+        assertThatCode(() -> limiter.assertLoginAllowed("daniela|11.2.3.4", "daniela"))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    void successfulLoginClearsBothCounters() {
+        String ipKey = "diogo|1.2.3.4";
+        String identKey = "diogo";
+        for (int i = 0; i < 5; i++) {
+            limiter.recordLoginFailure(ipKey, identKey);
+        }
+        assertThatThrownBy(() -> limiter.assertLoginAllowed(ipKey, identKey))
                 .isInstanceOf(AppException.class);
 
-        limiter.clearLoginFailures("diogo|1.2.3.4");
-        assertThatCode(() -> limiter.assertLoginAllowed("diogo|1.2.3.4"))
+        limiter.clearLoginFailures(ipKey, identKey);
+        assertThatCode(() -> limiter.assertLoginAllowed(ipKey, identKey))
                 .doesNotThrowAnyException();
     }
 
     @Test
     void lockoutExpiresAfterTheWindow() {
+        String ipKey = "diogo|1.2.3.4";
+        String identKey = "diogo";
         for (int i = 0; i < 5; i++) {
-            limiter.recordLoginFailure("diogo|1.2.3.4");
+            limiter.recordLoginFailure(ipKey, identKey);
         }
-        assertThatThrownBy(() -> limiter.assertLoginAllowed("diogo|1.2.3.4"))
+        assertThatThrownBy(() -> limiter.assertLoginAllowed(ipKey, identKey))
                 .isInstanceOf(AppException.class);
 
         clock.advance(Duration.ofMinutes(16));
-        assertThatCode(() -> limiter.assertLoginAllowed("diogo|1.2.3.4"))
+        assertThatCode(() -> limiter.assertLoginAllowed(ipKey, identKey))
                 .doesNotThrowAnyException();
     }
 
     @Test
-    void lockoutsArePerUserAndIp() {
+    void lockoutsArePerIdentifierAndIp() {
+        String ipKey = "diogo|1.2.3.4";
+        String identKey = "diogo";
         for (int i = 0; i < 5; i++) {
-            limiter.recordLoginFailure("diogo|1.2.3.4");
+            limiter.recordLoginFailure(ipKey, identKey);
         }
-        // a different user or a different IP is unaffected
-        assertThatCode(() -> limiter.assertLoginAllowed("daniela|1.2.3.4"))
-                .doesNotThrowAnyException();
-        assertThatCode(() -> limiter.assertLoginAllowed("diogo|5.6.7.8"))
+        // a different user from the same IP is below the identifier limit
+        assertThatCode(() -> limiter.assertLoginAllowed("daniela|1.2.3.4", "daniela"))
                 .doesNotThrowAnyException();
     }
 
