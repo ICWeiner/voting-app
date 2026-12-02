@@ -13,3 +13,4 @@ rather than deleting it.
 | 0005 | Secrets in .env; explicit annotation processors for modern JDKs | Accepted |
 | 0006 | Test strategy: pure unit tests, no DB dependency | Accepted |
 | 0007 | CI runs before merge into dev | Accepted |
+| 0008 | No @EnableWebMvc — Spring Boot owns MVC config (ISO dates) | Accepted |

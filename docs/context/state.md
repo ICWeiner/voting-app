@@ -44,6 +44,9 @@
   this repo); contest 1 resolved at 3000 €.
 
 ## Gotchas learned the hard way
+- `@EnableWebMvc` silently disables Spring Boot's Jackson defaults — dates
+  became arrays and the frontend showed "Invalid Date" (fixed, ADR-0008;
+  pinned by `JsonDateFormatTest`).
 - `psql -c "a; b; c"` runs as **one transaction** — an error in the last
   statement rolls back the earlier ones (this silently undid a migration once).
   Run migrations as separate `psql -c` calls.
