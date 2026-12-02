@@ -1,27 +1,42 @@
+:root {
+  --brand: #3A436A;
+  --brand-strong: #2d3452;
+  /* readable on both the light page background and dark surfaces */
+  --brand-text: var(--brand);
+}
+
+[data-bs-theme="dark"] {
+  --brand: #3A436A;
+  --brand-strong: #4a548a;
+  /* light brand-tinted text for dark surfaces */
+  --brand-text: #b9c1e6;
+}
+
 body, html, #root {
   margin: 0;
   padding: 0;
   width: 100%;
   overflow-x: hidden;
-  background-color: #f5f6fa;
+  /* Bootstrap body background flips with data-bs-theme */
+  background-color: var(--bs-body-bg);
 }
 
 .bg-custom {
-  background-color: #3A436A !important;
+  background-color: var(--brand) !important;
 }
 
 .text-custom {
-  color: #3A436A !important;
+  color: var(--brand-text) !important;
 }
 
 .btn-custom {
-  background-color: #3A436A !important;
+  background-color: var(--brand) !important;
   color: white !important;
   border: none;
 }
 
 .btn-custom:hover {
-  background-color: #2d3452 !important;
+  background-color: var(--brand-strong) !important;
 }
 
 .container-fluid {

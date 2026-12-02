@@ -130,7 +130,7 @@ const EditContestContestantForm = () => {
           {/* Contest Info */}
           <div className="card shadow-sm mb-4 border-warning">
             <div className="card-header bg-custom text-white fw-bold">Informação do Concurso</div>
-            <div className="card-body bg-light text-custom">
+            <div className="card-body bg-body-tertiary text-custom">
               <div className="mb-3">
                 <label className="form-label">Título</label>
                 <input type="text" name="title" className="form-control" value={contest.title} onChange={handleContestChange} />
@@ -162,7 +162,7 @@ const EditContestContestantForm = () => {
             <div className="col-md-6">
               <div className="card shadow-sm border-warning">
                 <div className="card-header bg-custom text-white fw-bold">Concorrente 1 (Principal)</div>
-                <div className="card-body bg-light text-custom">
+                <div className="card-body bg-body-tertiary text-custom">
                   <div className="mb-2"><label className="form-label">Nome</label><input type="text" name="name" className="form-control" value={contestant1.name} onChange={handleContestant1Change} /></div>
                   <div className="mb-2"><label className="form-label">Profissão</label><input type="text" name="profession" className="form-control" value={contestant1.profession} onChange={handleContestant1Change} /></div>
                   <div className="mb-2"><label className="form-label">Idade</label><input type="number" name="age" min={18} className="form-control" value={contestant1.age} onChange={handleContestant1Change} /></div>
@@ -187,7 +187,7 @@ const EditContestContestantForm = () => {
             <div className="col-md-6">
               <div className="card shadow-sm border-warning">
                 <div className="card-header bg-custom text-white fw-bold">Concorrente 2 (Super Joker)</div>
-                <div className="card-body bg-light text-custom">
+                <div className="card-body bg-body-tertiary text-custom">
                   <div className="mb-2"><label className="form-label">Nome</label><input type="text" name="name" className="form-control" value={contestant2.name} onChange={handleContestant2Change} /></div>
                   <div className="mb-2"><label className="form-label">Profissão</label><input type="text" name="profession" className="form-control" value={contestant2.profession} onChange={handleContestant2Change} /></div>
                   <div className="mb-2"><label className="form-label">Idade</label><input type="number" name="age" min={18} className="form-control" value={contestant2.age} onChange={handleContestant2Change} /></div>

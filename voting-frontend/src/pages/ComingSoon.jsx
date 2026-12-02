@@ -10,6 +10,7 @@ const FEATURE_NAMES = {
   notificacoes: "Notificações",
   definicoes: "Definições",
   faq: "FAQ",
+  pesquisa: "Pesquisa",
 };
 
 export default function ComingSoon() {
