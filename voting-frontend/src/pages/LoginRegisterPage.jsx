@@ -1,15 +1,17 @@
 import AuthForm from "../components/AuthForm";
-import { setAuthHeader } from '../helpers/axios_helper';
+import { useNavigate } from "react-router-dom";
+import { setAuthHeader, setAuthUser } from '../helpers/axios_helper';
 
 export default function LoginRegisterPage() {
+  const navigate = useNavigate();
+
   const handleSuccess = (data) => {
-    console.log("User authenticated:", data);
-
     if (data && data.token) {
-      // Save the token locally (this also updates axios default headers)
+      // Save the token and who is logged in, then go home
       setAuthHeader(data.token);
+      setAuthUser(data);
+      navigate("/");
     }
-
   };
 
   return (

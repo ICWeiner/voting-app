@@ -51,6 +51,8 @@ export default function AuthForm({ type, onSuccess }) {
             placeholder="Username"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
+            minLength={3}
+            maxLength={32}
             required
           />
           <input
@@ -73,9 +75,10 @@ export default function AuthForm({ type, onSuccess }) {
 
       <input
         type="password"
-        placeholder="Password"
+        placeholder="Password (mínimo 8 caracteres)"
         value={password}
         onChange={(e) => setPassword(e.target.value)}
+        minLength={type === "register" ? 8 : undefined}
         required
       />
       <button type="submit">{type === "register" ? "Sign Up" : "Login"}</button>
