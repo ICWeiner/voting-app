@@ -102,16 +102,42 @@ To make the checks block merging, enable branch protection in
   `voteCount` column.
 - The vote UI lives in the contest detail page; after voting you can see your
   choice and the current counts for both contestants.
+- When the episode has aired, an **admin publishes the result** ("Marcar como
+  vencedor" button on the detail page). Everyone then sees who won and, if
+  they voted, whether they were right ("Acertaste! ✔" / "Erraste ✘"). Voting
+  closes automatically once the result is published.
 - A daily scheduled job (`ContestScraperService`) checks RTP's EPG at 06:00 and
   creates a contest automatically when a *Joker* episode airs that day.
+
+### Promoting an admin
+
+Accounts register as plain users. To make yourself admin:
+
+```bash
+podman exec -it my_postgres psql -U apostas -d joker \
+  -c "UPDATE users SET role='ADMIN' WHERE username='diogo';"
+```
+
+(With Docker use `docker exec` instead. Log in again afterwards so the
+frontend picks up your role.)
+
+## Auth abuse protections
+
+- **Login:** 5 failed attempts for the same identifier+IP lock it out for
+  15 minutes (HTTP 429); a successful login clears the counter.
+- **Registration:** max 3 accounts per IP per hour; usernames are 3-32 chars
+  (`a-z0-9_.-`), emails must be valid and unique, passwords at least 8 chars.
+- The `role` field was removed from the registration payload — everyone signs
+  up as `USER`; admins are promoted manually in the database.
 
 ## API overview
 
 | Endpoint | Auth | Description |
 |---|---|---|
-| `POST /auth/register`, `POST /auth/login` | public | create account / get JWT |
-| `GET /contests`, `GET /contests/{id}` | public | list / detail (includes vote counts) |
+| `POST /auth/register`, `POST /auth/login` | public | create account / get JWT (rate limited) |
+| `GET /contests`, `GET /contests/{id}` | public | list / detail (includes vote counts and winner) |
 | `POST /contests/create`, `PUT /contests/edit/{id}`, `DELETE /contests/delete/{id}` | user | contest CRUD |
 | analogous `/contestants/...` and `/contest-contestants/...` routes | user | contestant CRUD |
+| `PUT /contests/result/{id}` | admin | publish the winning contestant |
 | `POST /vote` | user | cast a vote (`{ contestId, contestantId }`; username comes from the token) |
 | `GET /vote/my?contestId=…` | user | your vote in a contest (204 if none) |
