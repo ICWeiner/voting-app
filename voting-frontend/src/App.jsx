@@ -2,6 +2,7 @@
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import LoginRegisterPage from "./pages/LoginRegisterPage";
 import HomePage from "./pages/HomePage";
+import ComingSoon from "./pages/ComingSoon";
 import CreateContestContestantForm from "./components/CreateContestContestantForm";
 import EditContestContestantForm from "./components/EditContestContestantForm";
 import ContestContestantDetail from "./components/ContestContestantDetail";
@@ -35,6 +36,7 @@ function App() {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/auth" element={<LoginRegisterPage/>} />
+        <Route path="/soon/:feature" element={<ComingSoon />} />
         <Route path="*" element={<NotFound />} />
         <Route path="/contest-contestants/create" element={<RequireAdmin><CreateContestContestantForm /></RequireAdmin>} />
         <Route path="/contest-contestants/edit/:id" element={<RequireAdmin><EditContestContestantForm /></RequireAdmin>} />
