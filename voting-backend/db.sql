@@ -1,7 +1,9 @@
--- Reference schema for the voting app.
--- Note: in normal development Hibernate manages the schema via
--- spring.jpa.hibernate.ddl-auto (default: update). This file documents
--- the shape of the data model.
+-- Reference snapshot of the database schema.
+-- SUPERSEDED: the source of truth for the schema is now Flyway —
+-- see src/main/resources/db/migration/ (ADR-0011). This file is kept only
+-- as a quick human-readable overview; it may lag behind the migrations.
+--
+-- Note: in normal development Flyway applies the migrations on startup.
 
 CREATE DATABASE joker;
 

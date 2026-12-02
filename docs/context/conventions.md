@@ -17,9 +17,13 @@
 - **Config:** everything secret or environment-specific goes through
   `${...}` placeholders sourced from `.env` (see `.env.example`); no secrets
   in `application.properties`.
-- **DB:** Hibernate manages schema (`ddl-auto` via `DDL_AUTO`, default
-  `update`). Service-level rules are always backed by real DB constraints
-  where possible (unique indexes etc.).
+- **DB:** **Flyway owns the schema** (ADR-0011). Schema changes are new
+  `V{N}__description.sql` files in `voting-backend/src/main/resources/db/migration/`
+  — never edits to applied files, never live `psql` edits of a Flyway-managed
+  database. Hibernate runs with `ddl-auto=validate`: if your entity mapping
+  and the migrations disagree, startup fails loudly — that is the point.
+  Service-level rules are always backed by real DB constraints where
+  possible (unique indexes etc.).
 
 ## Frontend
 - **All HTTP through `helpers/axios_helper.jsx`** (`request(method, url, data)`)

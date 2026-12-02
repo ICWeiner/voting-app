@@ -72,7 +72,13 @@ for the laptop-only threat model and what must change):
   `UserAccessDeniedHandler` + `/error` permitAll (ADR-0009).
 - `psql -c "a; b; c"` runs as **one transaction** — an error in the last
   statement rolls back the earlier ones (this silently undid a migration once).
-  Run migrations as separate `psql -c` calls.
+  Run migrations as separate `psql -c` calls. (Historical — schema changes
+  now go through Flyway files, ADR-0011.)
+- Recent PostgreSQL point releases (16.16+) make `pg_dump` emit
+  `\restrict`/`\unrestrict` psql meta-commands; strip them before using a
+  dump as a Flyway migration (they are not valid JDBC SQL).
+- Don't run a dev server through `cmd | grep | head -N` — when `head` exits,
+  SIGPIPE kills the server mid-startup (cost a Flyway test run once).
 - `pkill -f "pattern"` matches your own shell command line — use a bracket
   trick like `pkill -f "ApostasApplica[t]ion"`.
 - JDK 23+ ignores classpath annotation processors; the pom declares them

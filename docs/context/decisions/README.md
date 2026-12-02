@@ -16,3 +16,4 @@ rather than deleting it.
 | 0008 | No @EnableWebMvc — Spring Boot owns MVC config (ISO dates) | Accepted |
 | 0009 | Users bet, admins manage; clean 403 for role denial | Accepted |
 | 0010 | Security audit remediation (H-1, H-2, M-3..M-7, L-6) | Accepted |
+| 0011 | Flyway owns the schema (baseline V1, ddl-auto=validate) | Accepted |
